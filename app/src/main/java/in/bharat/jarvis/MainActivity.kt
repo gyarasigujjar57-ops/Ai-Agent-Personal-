@@ -586,6 +586,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    }
+
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)

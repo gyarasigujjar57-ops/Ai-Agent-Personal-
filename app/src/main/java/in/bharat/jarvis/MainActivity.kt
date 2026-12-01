@@ -31,6 +31,7 @@ import com.bharat.jarvis.assistant.ChatMessage
 import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
+import com.bharat.jarvis.assistant.GeminiApiClient
 import com.bharat.jarvis.assistant.DocumentOcr
 import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import java.io.File

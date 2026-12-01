@@ -49,6 +49,7 @@ class MainActivity : ComponentActivity() {
                 try {
                     val path = withContext(Dispatchers.IO) { copyModelToAppStorage(uri) }
                     val loaded = withContext(Dispatchers.IO) { localEngine.loadModel(path) }
+                    if (loaded) preferences.edit().putString("local_model_path", path).apply()
                     modelStatus.value = if (loaded) {
                         "स्थानीय AI मॉडल तैयार है। अब चैट ऑफलाइन भी जवाब दे सकती है।"
                     } else {
@@ -76,6 +77,18 @@ class MainActivity : ComponentActivity() {
         val memory = ChatMemoryStore(this)
         val router = AgentRouter()
         val preferences = getSharedPreferences("jarvis_connections", MODE_PRIVATE)
+        val savedModelPath = preferences.getString("local_model_path", null)
+        if (!savedModelPath.isNullOrBlank() && File(savedModelPath).exists()) {
+            lifecycleScope.launch(Dispatchers.IO) {
+                try {
+                    val loaded = localEngine.loadModel(savedModelPath)
+                    modelStatus.value = if (loaded) "पिछला ऑफलाइन AI मॉडल अपने आप लोड हो गया।"
+                    else "पिछला मॉडल लोड नहीं हुआ; नया GGUF मॉडल चुनें।"
+                } catch (error: Exception) {
+                    modelStatus.value = "ऑफलाइन मॉडल लोड नहीं हुआ: ${error.message ?: "त्रुटि"}"
+                }
+            }
+        }
 
         setContent {
             var running by remember { mutableStateOf(false) }
@@ -85,6 +98,9 @@ class MainActivity : ComponentActivity() {
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
             var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
             var backendToken by remember { mutableStateOf("") }
+            var allowOnlineFallback by remember {
+                mutableStateOf(preferences.getBoolean("allow_online_fallback", false))
+            }
             val messages = remember { mutableStateListOf<ChatMessage>().apply { addAll(memory.latest()) } }
 
             MaterialTheme {
@@ -113,6 +129,20 @@ class MainActivity : ComponentActivity() {
                                 else ContextCompat.startForegroundService(this@MainActivity, intent)
                                 running = !running
                             }) { Text(if (running) "बंद करें" else "चालू करें") }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text("ऑफलाइन पहले", style = MaterialTheme.typography.titleSmall)
+                                Text("इंटरनेट तभी इस्तेमाल होगा जब आप अनुमति देंगे।", style = MaterialTheme.typography.bodySmall)
+                            }
+                            Switch(
+                                checked = allowOnlineFallback,
+                                onCheckedChange = {
+                                    allowOnlineFallback = it
+                                    preferences.edit().putBoolean("allow_online_fallback", it).apply()
+                                }
+                            )
                         }
 
                         OutlinedButton(
@@ -215,24 +245,23 @@ class MainActivity : ComponentActivity() {
                                     val configuredBackendModel = backendModel.trim()
                                     lifecycleScope.launch {
                                         val reply = withContext(Dispatchers.IO) {
+                                            val localReply = if (localEngine.isReady()) {
+                                                try { localEngine.generate(userText) }
+                                                catch (error: Exception) { null }
+                                            } else null
+
                                             when {
-                                                configuredBackendUrl.isNotBlank() -> try {
+                                                !localReply.isNullOrBlank() -> localReply
+                                                allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
                                                     AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(
                                                         userText,
-                                                        "You are BHARAT JARVIS, a concise Hindi-first personal assistant. Be accurate and ask before external actions."
+                                                        "You are BHARAT JARVIS, a Hindi-first personal assistant. Be accurate. Never claim an action was completed unless the connected tool confirms it. Ask before external actions."
                                                     )
                                                 } catch (error: Exception) {
-                                                    if (localEngine.isReady()) {
-                                                        "ऑनलाइन सर्वर उपलब्ध नहीं था; ऑफलाइन मॉडल का जवाब: ${localEngine.generate(userText)}"
-                                                    } else {
-                                                        "एजेंट सर्वर कनेक्शन विफल: ${error.message ?: "अज्ञात त्रुटि"}"
-                                                    }
+                                                    "ऑफलाइन मॉडल और ऑनलाइन सर्वर दोनों उपलब्ध नहीं हैं। ऑनलाइन त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"
                                                 }
-                                                localEngine.isReady() -> try {
-                                                    localEngine.generate(userText)
-                                                } catch (error: Exception) {
-                                                    "स्थानीय AI में त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"
-                                                }
+                                                !allowOnlineFallback && !localEngine.isReady() ->
+                                                    "ऑफलाइन AI मॉडल अभी लोड नहीं है। इंटरनेट इस्तेमाल नहीं किया क्योंकि ऑनलाइन अनुमति बंद है। ऊपर से GGUF मॉडल चुनें या ऑनलाइन मदद की अनुमति चालू करें।"
                                                 else -> router.respond(userText).text
                                             }
                                         }
@@ -247,7 +276,7 @@ class MainActivity : ComponentActivity() {
                         ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
 
                         Text(
-                            "ऑनलाइन एजेंट सर्वर या स्थानीय GGUF मॉडल से जवाब मिलेगा। दोनों सेट न हों तो शुरुआती कमांड मोड चलेगा।",
+                            "डिफ़ॉल्ट: ऑफलाइन GGUF AI। ऑनलाइन सर्वर केवल ऊपर अनुमति चालू करने पर fallback बनेगा।",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

@@ -55,6 +55,8 @@ class MainActivity : ComponentActivity() {
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
+    private val pdfStatus = mutableStateOf("PDF OCR अभी इस्तेमाल नहीं हुआ है।")
+
     private val modelPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
@@ -124,6 +126,27 @@ class MainActivity : ComponentActivity() {
                     else "पिछला मॉडल लोड नहीं हुआ; नया GGUF मॉडल चुनें।"
                 } catch (error: Exception) {
                     modelStatus.value = "ऑफलाइन मॉडल लोड नहीं हुआ: ${error.message ?: "त्रुटि"}"
+                }
+            }
+        }
+
+        val pdfPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                lifecycleScope.launch {
+                    pdfStatus.value = "PDF के पृष्ठों से हिंदी और अंग्रेज़ी टेक्स्ट पढ़ा जा रहा है…"
+                    try {
+                        val extracted = withContext(Dispatchers.IO) {
+                            DocumentOcr(this@MainActivity).recognizePdf(uri)
+                        }
+                        if (extracted.isBlank()) {
+                            pdfStatus.value = "PDF में पढ़ने योग्य टेक्स्ट नहीं मिला।"
+                        } else {
+                            ocrDraft.value = "PDF से पढ़ा गया टेक्स्ट (भेजने से पहले जाँचें):\\n" + extracted
+                            pdfStatus.value = "PDF OCR पूरा हुआ। पृष्ठों का टेक्स्ट चैट ड्राफ्ट में है।"
+                        }
+                    } catch (error: Exception) {
+                        pdfStatus.value = "PDF OCR नहीं हो सका: ${error.message ?: "अज्ञात त्रुटि"}"
+                    }
                 }
             }
         }
@@ -395,6 +418,12 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("दस्तावेज़ की फोटो पढ़ें (हिंदी + English)") }
                         Text(ocrStatus.value, style = MaterialTheme.typography.bodySmall)
+
+                        OutlinedButton(
+                            onClick = { pdfPicker.launch(arrayOf("application/pdf")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("बहु-पृष्ठ PDF पढ़ें (पहले 25 पृष्ठ)") }
+                        Text(pdfStatus.value, style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },

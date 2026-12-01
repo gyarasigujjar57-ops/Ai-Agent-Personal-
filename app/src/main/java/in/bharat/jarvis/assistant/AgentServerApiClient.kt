@@ -1,4 +1,4 @@
-package bharat.jarvis.assistant
+package com.bharat.jarvis.assistant
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

@@ -22,6 +22,7 @@ import in.bharat.jarvis.assistant.ChatMemoryStore
 import in.bharat.jarvis.assistant.ChatMessage
 import in.bharat.jarvis.assistant.AssistantForegroundService
 
+@OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
     private val permissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()

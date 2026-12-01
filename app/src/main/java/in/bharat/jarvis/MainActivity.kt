@@ -30,6 +30,7 @@ import com.bharat.jarvis.assistant.ChatMessage
 import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
+import com.bharat.jarvis.assistant.DocumentOcr
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -48,6 +49,8 @@ class MainActivity : ComponentActivity() {
     private var pendingExportText: String = ""
     private val voiceDraft = mutableStateOf("")
     private val incomingShare = mutableStateOf("")
+    private val ocrDraft = mutableStateOf("")
+    private val ocrStatus = mutableStateOf("दस्तावेज़ OCR अभी इस्तेमाल नहीं हुआ है।")
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
@@ -120,6 +123,27 @@ class MainActivity : ComponentActivity() {
                     else "पिछला मॉडल लोड नहीं हुआ; नया GGUF मॉडल चुनें।"
                 } catch (error: Exception) {
                     modelStatus.value = "ऑफलाइन मॉडल लोड नहीं हुआ: ${error.message ?: "त्रुटि"}"
+                }
+            }
+        }
+
+        val documentPicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+            if (uri != null) {
+                lifecycleScope.launch {
+                    ocrStatus.value = "फोटो से हिंदी और अंग्रेज़ी टेक्स्ट पढ़ा जा रहा है…"
+                    try {
+                        val extracted = withContext(Dispatchers.IO) {
+                            DocumentOcr(this@MainActivity).recognize(uri)
+                        }
+                        if (extracted.isBlank()) {
+                            ocrStatus.value = "इस फोटो में पढ़ने योग्य टेक्स्ट नहीं मिला। साफ़ और सीधी फोटो चुनें।"
+                        } else {
+                            ocrDraft.value = "दस्तावेज़ से पढ़ा गया टेक्स्ट (भेजने से पहले जाँचें):\\n" + extracted
+                            ocrStatus.value = "टेक्स्ट पढ़ लिया गया। अब चैट ड्राफ्ट में जाँचें और जरूरत हो तो सुधारें।"
+                        }
+                    } catch (error: Exception) {
+                        ocrStatus.value = "OCR नहीं हो सका: ${error.message ?: \"अज्ञात त्रुटि\"}"
+                    }
                 }
             }
         }
@@ -316,6 +340,12 @@ class MainActivity : ComponentActivity() {
                                 preferences.edit().putBoolean("speak_replies", it).apply()
                             })
                         }
+                        LaunchedEffect(ocrDraft.value) {
+                            if (ocrDraft.value.isNotBlank()) {
+                                draft = ocrDraft.value
+                                ocrDraft.value = ""
+                            }
+                        }
                         LaunchedEffect(incomingShare.value) {
                             if (incomingShare.value.isNotBlank()) {
                                 draft = incomingShare.value
@@ -341,6 +371,11 @@ class MainActivity : ComponentActivity() {
                                 catch (_: ActivityNotFoundException) { backendStatus.value = "इस फोन में Speech Recognition सेवा उपलब्ध नहीं है।" }
                             }) { Text("माइक") }
                         }
+                        OutlinedButton(
+                            onClick = { documentPicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("दस्तावेज़ की फोटो पढ़ें (हिंदी + English)") }
+                        Text(ocrStatus.value, style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },

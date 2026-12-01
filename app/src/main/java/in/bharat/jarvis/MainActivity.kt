@@ -55,7 +55,8 @@ class MainActivity : ComponentActivity() {
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
-    private val pdfStatus = mutableStateOf("PDF OCR अभी इस्तेमाल नहीं हुआ है।")\n    private val offlineSpeechStatus = mutableStateOf("Hindi offline speech model अभी डाउनलोड नहीं है।")
+    private val pdfStatus = mutableStateOf("PDF OCR अभी इस्तेमाल नहीं हुआ है।")
+    private val offlineSpeechStatus = mutableStateOf("Hindi offline speech model अभी डाउनलोड नहीं है।")
 
     private val modelPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -87,7 +88,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         incomingShare.value = sharedTextFrom(intent).orEmpty()
-        localEngine = LlamatikLocalEngine()\n        val offlineHindiSpeech = OfflineHindiSpeechEngine(this)\n        offlineSpeechStatus.value = if (offlineHindiSpeech.isModelReady()) "Hindi offline speech model तैयार है।" else "Hindi offline model एक बार डाउनलोड करना होगा (लगभग 190 MB)।"
+        localEngine = LlamatikLocalEngine()
+        val offlineHindiSpeech = OfflineHindiSpeechEngine(this)\n        offlineSpeechStatus.value = if (offlineHindiSpeech.isModelReady()) "Hindi offline speech model तैयार है।" else "Hindi offline model एक बार डाउनलोड करना होगा (लगभग 190 MB)।"
         speechOutput = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) speechOutput?.language = Locale("hi", "IN")
         }
@@ -141,7 +143,7 @@ class MainActivity : ComponentActivity() {
                         if (extracted.isBlank()) {
                             pdfStatus.value = "PDF में पढ़ने योग्य टेक्स्ट नहीं मिला।"
                         } else {
-                            ocrDraft.value = "PDF से पढ़ा गया टेक्स्ट (भेजने से पहले जाँचें):\\n" + extracted
+                            ocrDraft.value = "PDF से पढ़ा गया टेक्स्ट (भेजने से पहले जाँचें):\n" + extracted
                             pdfStatus.value = "PDF OCR पूरा हुआ। पृष्ठों का टेक्स्ट चैट ड्राफ्ट में है।"
                         }
                     } catch (error: Exception) {
@@ -180,7 +182,8 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            var running by remember { mutableStateOf(false) }\n            var overlayRunning by remember { mutableStateOf(false) }
+            var running by remember { mutableStateOf(false) }
+            var overlayRunning by remember { mutableStateOf(false) }
             var assistantPersona by remember { mutableStateOf(preferences.getString("assistant_persona", "JARVIS") ?: "JARVIS") }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
@@ -270,7 +273,7 @@ class MainActivity : ComponentActivity() {
 
                         OutlinedButton(
                             onClick = {
-                                pendingExportText = memory.latest(10000).joinToString("\\n\\n") { message ->
+                                pendingExportText = memory.latest(10000).joinToString("\n\n") { message ->
                                     "[${message.speaker}] ${message.text}"
                                 }
                                 if (pendingExportText.isBlank()) pendingExportText = "अभी कोई चैट इतिहास उपलब्ध नहीं है।"
@@ -487,9 +490,9 @@ class MainActivity : ComponentActivity() {
                                     val configuredBackendModel = backendModel.trim()
                                     lifecycleScope.launch {
                                         val reply = withContext(Dispatchers.IO) {
-                                            val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\\n") { it.speaker + ": " + it.text }
+                                            val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\n") { it.speaker + ": " + it.text }
                                             val personaInstruction = if (assistantPersona == "MAYA") "तुम BHARAT JARVIS की MAYA सहायक शैली हो। हिंदी/हिंग्लिश में शांत, स्पष्ट और सटीक उत्तर दो।" else "तुम BHARAT JARVIS के JARVIS सहायक हो। हिंदी/हिंग्लिश में शांत, स्पष्ट और सटीक उत्तर दो।"
-                                            val assistantPrompt = personaInstruction + "\\nपिछली बातचीत:\\n" + recentContext + "\\nवर्तमान अनुरोध: " + userText
+                                            val assistantPrompt = personaInstruction + "\nपिछली बातचीत:\n" + recentContext + "\nवर्तमान अनुरोध: " + userText
                                             // Run explicit device shortcuts before model inference.
                                             val deviceAction = deviceCommands.execute(userText)
                                             val localReply = if (deviceAction == null && localEngine.isReady()) {

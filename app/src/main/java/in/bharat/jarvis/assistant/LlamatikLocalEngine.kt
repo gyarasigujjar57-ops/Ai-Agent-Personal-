@@ -1,4 +1,4 @@
-package bharat.jarvis.assistant
+package com.bharat.jarvis.assistant
 
 import com.llamatik.core.platform.LlamaBridge
 

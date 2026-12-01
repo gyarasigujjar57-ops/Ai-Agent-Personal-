@@ -13,20 +13,21 @@
 | Hindi spoken replies | Android TextToSpeech output toggle is implemented; offline voice depends on the installed Hindi TTS voice |
 | Background status notification | User-started foreground service currently keeps only a persistent status notification; it does not listen continuously or run an autonomous assistant loop |
 | Device shortcuts | Opens Android Settings, Wi-Fi/Bluetooth settings, camera intent, dialer, YouTube, Instagram, WhatsApp, Gmail, and Calendar when installed |
+| Share to BHARAT JARVIS | Android share target accepts user-selected plain text/URLs from another app and places it in the chat draft; it does not read private app data |
 | Consequential actions | Calls are handed to the dialer; no silent calls, message sending, posting, payments, or form submissions |
 | Optional agent server client | OpenAI-compatible model-listing and chat client; requires a separately hosted compatible server. This is not a free API or a bundled server. |
 | OpenClaw / Hermes | Not bundled; requires separate hosting and secure configuration |
 | LiveKit | Removed from Android dependencies because no end-to-end LiveKit voice feature is implemented |
 | sherpa-onnx | Not integrated; offline STT/TTS engine and model assets remain future work |
 | Wake word | Not implemented |
-| JARVIS / MAYA dual persona | Not implemented |
+| JARVIS / MAYA dual persona | Two response-style labels in UI; not independent agents |
 | Accessibility automation | Not implemented; future automation must be user-enabled and confirm consequential actions |
 | Email / calendar account access | Not connected to account APIs |
 | WhatsApp message access | Not connected; no private-chat bypass |
 | Form/document assistant | OCR, document parsing, eligibility checks, website adapters, and form filling not implemented |
 | Image/video generation | Not connected; high-quality generation needs a separate capable runtime/GPU backend |
 | Network policy | Offline-first; online fallback is opt-in |
-| APK build | v0.7.1 debug APK build succeeded for commit 75d01d1214d79bf5204294363335201999994952 (run 46705573990); v0.8.0 build pending |
+| APK build | v0.8.1 debug APK build succeeded for commit 57c0b0bf3c4ba4a93d7af4f3a561027296aa0581 (run 46707161448); v0.9.0 build pending |
 | Real-device validation | Pending; CI success does not prove runtime behavior on the phone |
 
 A dependency, placeholder, or API client does not count as a completed end-to-end feature. Mark a feature complete only after its user-facing flow and a real test succeed.

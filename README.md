@@ -10,7 +10,7 @@
 - Llamatik Android SDK dependency: llama.cpp local LLM, Whisper speech recognition और Stable-Diffusion image/video primitives
 - GGUF फ़ाइल चुनने और local LLM load/generate करने का UI path
 - OpenJarvis OpenAI-compatible API client; app में HTTPS server URL और model देकर online chat connect कर सकते हैं
-- GitHub Actions debug APK workflow
+- sherpa-onnx 2.0.3 Android runtime (downloaded by CI and checksum-verified)\n- Optional offline Hindi push-to-talk transcription using the public IndicConformer ONNX model; model downloads once (~190 MB) and then runs on-device\n- Draggable floating shortcut with explicit Android overlay permission\n- Local image OCR and multi-page PDF OCR (up to 25 pages)\n- User-initiated accessibility screen text reading, with password fields skipped\n- GitHub Actions debug APK workflow
 
 ## अभी चलाने के लिए क्या चाहिए
 
@@ -18,7 +18,7 @@
 - Online OpenJarvis: पहले से चल रहा OpenJarvis server, उसका HTTPS URL और उस server पर उपलब्ध model. यह repository अपने-आप कोई cloud server या free GPU provision नहीं करती।
 - किसी भी external service का secret APK या public repository में hard-code नहीं किया जाएगा।
 
-## बाकी open-source projects का integration तरीका
+## Offline speech setup\n\nपहली बार Hindi offline mic इस्तेमाल करने से पहले ऐप में Hindi offline speech model डाउनलोड करें (लगभग 190 MB; पहली बार इंटरनेट चाहिए)। इसके बाद push-to-talk transcription फोन पर स्थानीय रूप से चलता है। यह लगातार सुनता नहीं है।\n\n## बाकी open-source projects का integration तरीका
 
 - OpenJarvis: app का online agent endpoint connector जोड़ा गया है; server deployment अभी बाकी है।
 - OpenClaw / Hermes Agent: backend runtimes हैं। इनके privileged gateway/API को app में सीधे जोड़ने से पहले permissions और safe tool scopes सीमित करने होंगे।

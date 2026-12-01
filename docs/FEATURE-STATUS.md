@@ -5,7 +5,7 @@
 | Android app shell | Starter implementation |
 | User-started foreground service | Starter implementation; device testing required |
 | Local chat storage | Implemented with SQLite helper |
-| Basic offline command router | Implemented; not a general LLM |
+| Basic offline command router | Implemented; fixed rules only, not a general LLM |
 | Wake word / “Jarvis” activation | Not implemented |
 | Speech-to-text / spoken replies | Not implemented |
 | Online AI model | Not connected |

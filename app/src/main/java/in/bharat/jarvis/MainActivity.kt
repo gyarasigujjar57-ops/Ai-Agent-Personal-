@@ -83,7 +83,8 @@ class MainActivity : ComponentActivity() {
             var sending by remember { mutableStateOf(false) }
             var showBackendSettings by remember { mutableStateOf(false) }
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
-            var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "qwen3:8b") ?: "qwen3:8b") }
+            var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
+            var backendToken by remember { mutableStateOf("") }
             val messages = remember { mutableStateListOf<ChatMessage>().apply { addAll(memory.latest()) } }
 
             MaterialTheme {
@@ -142,6 +143,14 @@ class MainActivity : ComponentActivity() {
                                 placeholder = { Text("qwen3:8b") },
                                 singleLine = true
                             )
+                            OutlinedTextField(
+                                value = backendToken,
+                                onValueChange = { backendToken = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("सर्वर टोकन (यदि आवश्यक हो)") },
+                                placeholder = { Text("टोकन केवल इस सत्र में रहेगा") },
+                                singleLine = true
+                            )
                             Button(
                                 onClick = {
                                     preferences.edit()
@@ -153,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                     lifecycleScope.launch {
                                         backendStatus.value = "एजेंट सर्वर सर्वर जाँचा जा रहा है…"
                                         try {
-                                            val client = AgentServerApiClient(endpoint, selectedModel)
+                                            val client = AgentServerApiClient(endpoint, selectedModel, backendToken)
                                             val healthy = client.healthCheck()
                                             val availableModels = if (healthy) client.listModels() else emptyList()
                                             backendStatus.value = when {
@@ -208,7 +217,7 @@ class MainActivity : ComponentActivity() {
                                         val reply = withContext(Dispatchers.IO) {
                                             when {
                                                 configuredBackendUrl.isNotBlank() -> try {
-                                                    AgentServerApiClient(configuredBackendUrl, configuredBackendModel).chat(
+                                                    AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(
                                                         userText,
                                                         "You are BHARAT JARVIS, a concise Hindi-first personal assistant. Be accurate and ask before external actions."
                                                     )

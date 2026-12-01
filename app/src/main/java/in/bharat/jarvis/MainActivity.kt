@@ -1,4 +1,4 @@
-package in.bharat.jarvis
+package bharat.jarvis
 
 import android.Manifest
 import android.content.Intent
@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
-import in.bharat.jarvis.assistant.AgentRouter
+import bharat.jarvis.assistant.AgentRouter
 import in.bharat.jarvis.assistant.ChatMemoryStore
 import in.bharat.jarvis.assistant.ChatMessage
 import in.bharat.jarvis.assistant.AssistantForegroundService

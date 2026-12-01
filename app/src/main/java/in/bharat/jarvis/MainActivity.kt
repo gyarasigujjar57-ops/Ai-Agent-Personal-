@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                if (running) "बैकग्राउंड सेवा चालू" else "बैकग्राउंड सेवा बंद",
+                                if (running) "बैकग्राउंड स्थिति सूचना चालू" else "बैकग्राउंड स्थिति सूचना बंद",
                                 modifier = Modifier.weight(1f)
                             )
                             Button(onClick = {
@@ -150,7 +150,7 @@ class MainActivity : ComponentActivity() {
                                 if (running) stopService(intent)
                                 else ContextCompat.startForegroundService(this@MainActivity, intent)
                                 running = !running
-                            }) { Text(if (running) "बंद करें" else "चालू करें") }
+                            }) { Text(if (running) "सूचना बंद करें" else "सूचना चालू करें") }
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {

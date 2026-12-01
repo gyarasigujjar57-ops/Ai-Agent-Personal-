@@ -3,27 +3,35 @@ plugins {
     id("org.jetbrains.kotlin.android")
     id("org.jetbrains.kotlin.plugin.compose")
 }
+
 android {
     namespace = "in.bharat.jarvis"
     compileSdk = 36
+
     defaultConfig {
         applicationId = "in.bharat.jarvis"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
+
+    buildFeatures {
+        compose = true
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
     }
 }
-    buildFeatures { compose = true }
-}
+
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2024.12.01"))
     implementation("androidx.activity:activity-compose:1.10.0")
@@ -32,9 +40,11 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
 
-    // Llamatik: local llama.cpp inference, Whisper speech recognition and
-    // Stable-Diffusion-based image/video primitives through one Android SDK.
+    // On-device LLM engine (GGUF / llama.cpp).
     implementation("com.llamatik:sdk-android:2.2.2")
+
+    // LiveKit Android transport SDK. Agent runtime remains a separately hosted service.
+    implementation("io.livekit:livekit-android:2.31.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

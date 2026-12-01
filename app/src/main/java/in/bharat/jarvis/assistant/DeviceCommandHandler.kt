@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Deliberately limited, user-visible Android shortcuts.
- * It opens system screens or the dialer; it never performs calls or changes settings silently.
+ * External actions open a review screen; this handler never sends or purchases silently.
  */
 class DeviceCommandHandler(private val context: Context) {
     fun execute(raw: String): String? {
@@ -23,9 +23,15 @@ class DeviceCommandHandler(private val context: Context) {
             val now = ZonedDateTime.now()
             return "आज की तारीख है " + now.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale("hi", "IN"))) + "।"
         }
+        if (command in listOf("स्क्रीन का टेक्स्ट पढ़ो", "स्क्रीन पढ़ो", "read screen text", "read visible screen")) {
+            return UserInitiatedAccessibilityService.instance?.readVisibleText()
+                ?: "स्क्रीन पढ़ने के लिए पहले Android Settings > Accessibility > Downloaded apps में BHARAT JARVIS सेवा स्वयं चालू करें।"
+        }
         val intent = when {
             command in listOf("सेटिंग खोलो", "फोन सेटिंग खोलो", "open settings") ->
                 Intent(Settings.ACTION_SETTINGS)
+            command in listOf("एक्सेसिबिलिटी सेटिंग खोलो", "accessibility settings") ->
+                Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)
             command.contains("वाईफाई सेटिंग") || command.contains("wifi settings") ->
                 Intent(Settings.ACTION_WIFI_SETTINGS)
             command.contains("ब्लूटूथ सेटिंग") || command.contains("bluetooth settings") ->

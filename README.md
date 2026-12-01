@@ -40,3 +40,8 @@ Android microphone foreground service, notification और battery restrictions 
 ## Share text from another app
 
 Use Android Share on text or a URL in another app and select BHARAT JARVIS. The shared plain text is placed into the chat draft for you to review before sending. This is an explicit share action; the app does not read private messages or accounts in the background.
+
+
+## Offline image OCR
+
+Choose one image of a document. Bundled ML Kit Latin and Devanagari recognizers extract visible text on-device and place it into the chat draft for review. The feature currently handles a single image, not multipage PDFs, and OCR output must be checked against the original document.

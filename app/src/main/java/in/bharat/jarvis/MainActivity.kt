@@ -299,8 +299,9 @@ class MainActivity : ComponentActivity() {
                                                 catch (error: Exception) { null }
                                             } else null
 
+                                            val deviceAction = deviceCommands.execute(userText)
                                             when {
-                                                deviceCommands.execute(userText) != null -> deviceCommands.execute(userText)!!
+                                                deviceAction != null -> deviceAction
                                                 !localReply.isNullOrBlank() -> localReply
                                                 allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
                                                     AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(

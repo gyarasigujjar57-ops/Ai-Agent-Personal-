@@ -21,10 +21,10 @@ class DocumentOcr(private val context: Context) {
             val seen = mutableSetOf<String>()
             (latinText.lines() + devanagariText.lines()).forEach { line ->
                 val cleaned = line.trim()
-                val key = cleaned.lowercase().replace(Regex("\\\\s+"), " ")
+                val key = cleaned.lowercase().replace(Regex("\\s+"), " ")
                 if (cleaned.isNotBlank() && seen.add(key)) merged += cleaned
             }
-            merged.joinToString("\\n")
+            merged.joinToString("\n")
         } finally {
             latin.close()
             devanagari.close()

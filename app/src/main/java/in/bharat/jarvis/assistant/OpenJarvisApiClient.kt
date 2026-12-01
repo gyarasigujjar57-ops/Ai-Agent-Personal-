@@ -51,7 +51,7 @@ class OpenJarvisApiClient(
             buildList {
                 for (index in 0 until data.length()) {
                     data.optJSONObject(index)?.optString("id")
-                        ?.takeIf { it.isNotBlank() }?.let(::add)
+                        ?.takeIf { it.isNotBlank() }?.let { modelId -> add(modelId) }
                 }
             }
         } finally {

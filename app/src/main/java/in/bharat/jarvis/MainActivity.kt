@@ -131,6 +131,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             var running by remember { mutableStateOf(false) }
+            var assistantPersona by remember { mutableStateOf(preferences.getString("assistant_persona", "JARVIS") ?: "JARVIS") }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
             var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", false)) }
@@ -170,6 +171,13 @@ class MainActivity : ComponentActivity() {
                                 else ContextCompat.startForegroundService(this@MainActivity, intent)
                                 running = !running
                             }) { Text(if (running) "सूचना बंद करें" else "सूचना चालू करें") }
+                        }
+
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Assistant mode", modifier = Modifier.weight(1f))
+                            FilterChip(selected = assistantPersona == "JARVIS", onClick = { assistantPersona = "JARVIS"; preferences.edit().putString("assistant_persona", "JARVIS").apply() }, label = { Text("JARVIS") })
+                            Spacer(Modifier.width(8.dp))
+                            FilterChip(selected = assistantPersona == "MAYA", onClick = { assistantPersona = "MAYA"; preferences.edit().putString("assistant_persona", "MAYA").apply() }, label = { Text("MAYA") })
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -346,7 +354,8 @@ class MainActivity : ComponentActivity() {
                                     lifecycleScope.launch {
                                         val reply = withContext(Dispatchers.IO) {
                                             val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\\n") { it.speaker + ": " + it.text }
-                                            val assistantPrompt = "तुम BHARAT JARVIS हो। हिंदी/हिंग्लिश में सटीक उत्तर दो।\\nपिछली बातचीत:\\n" + recentContext + "\\nवर्तमान अनुरोध: " + userText
+                                            val personaInstruction = if (assistantPersona == "MAYA") "तुम BHARAT JARVIS की MAYA सहायक शैली हो। हिंदी/हिंग्लिश में शांत, स्पष्ट और सटीक उत्तर दो।" else "तुम BHARAT JARVIS के JARVIS सहायक हो। हिंदी/हिंग्लिश में शांत, स्पष्ट और सटीक उत्तर दो।"
+                                            val assistantPrompt = personaInstruction + "\\nपिछली बातचीत:\\n" + recentContext + "\\nवर्तमान अनुरोध: " + userText
                                             // Run explicit device shortcuts before model inference.
                                             val deviceAction = deviceCommands.execute(userText)
                                             val localReply = if (deviceAction == null && localEngine.isReady()) {
@@ -360,7 +369,7 @@ class MainActivity : ComponentActivity() {
                                                 allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
                                                     AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(
                                                         userText,
-                                                        "You are BHARAT JARVIS, a Hindi-first personal assistant. Be accurate. Never claim an action was completed unless the connected tool confirms it. Ask before external actions."
+                                                        assistantPersona.let { if (it == "MAYA") "You are MAYA, the Hindi-first assistant persona in BHARAT JARVIS. Be calm and accurate. Never claim an action was completed unless a connected tool confirms it. Ask before external actions." else "You are JARVIS, the Hindi-first assistant persona in BHARAT JARVIS. Be calm and accurate. Never claim an action was completed unless a connected tool confirms it. Ask before external actions." }
                                                     )
                                                 } catch (error: Exception) {
                                                     "ऑफलाइन मॉडल और ऑनलाइन सर्वर दोनों उपलब्ध नहीं हैं। ऑनलाइन त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"

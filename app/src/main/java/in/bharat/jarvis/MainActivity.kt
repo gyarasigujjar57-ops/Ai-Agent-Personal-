@@ -116,6 +116,7 @@ class MainActivity : ComponentActivity() {
             var sending by remember { mutableStateOf(false) }
             var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", false)) }
             var showBackendSettings by remember { mutableStateOf(false) }
+            var showClearHistoryDialog by remember { mutableStateOf(false) }
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
             var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
             var backendToken by remember { mutableStateOf("") }
@@ -171,6 +172,28 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("फोन से GGUF AI मॉडल चुनें") }
                         Text(modelStatus.value, style = MaterialTheme.typography.bodySmall)
+
+                        OutlinedButton(
+                            onClick = { showClearHistoryDialog = true },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("स्थानीय चैट इतिहास मिटाएँ") }
+                        if (showClearHistoryDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showClearHistoryDialog = false },
+                                title = { Text("चैट इतिहास मिटाएँ?") },
+                                text = { Text("इस फोन में सेव सभी बातचीत स्थायी रूप से मिट जाएगी। यह कार्रवाई वापस नहीं होगी।") },
+                                confirmButton = {
+                                    TextButton(onClick = {
+                                        memory.clearAll()
+                                        messages.clear()
+                                        showClearHistoryDialog = false
+                                    }) { Text("सभी चैट मिटाएँ") }
+                                },
+                                dismissButton = {
+                                    TextButton(onClick = { showClearHistoryDialog = false }) { Text("रद्द करें") }
+                                }
+                            )
+                        }
 
                         OutlinedButton(
                             onClick = { showBackendSettings = !showBackendSettings },

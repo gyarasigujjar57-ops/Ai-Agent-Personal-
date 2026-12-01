@@ -32,6 +32,29 @@ class DeviceCommandHandler(private val context: Context) {
                 return launchPackage("com.google.android.gm", "Gmail")
             command.contains("कैलेंडर खोलो") || command == "open calendar" ->
                 return launchPackage("com.google.android.calendar", "Calendar")
+            command.startsWith("शेयर करो ") || command.startsWith("share ") -> {
+                val text = raw.substringAfter(' ').trim()
+                if (text.isBlank()) return "शेयर करने के लिए टेक्स्ट भी लिखें।"
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                }
+            }
+            command.startsWith("ईमेल लिखो ") || command.startsWith("email ") -> {
+                val body = raw.substringAfter(' ').trim()
+                if (body.isBlank()) return "ईमेल का संदेश भी लिखें।"
+                Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
+                    putExtra(Intent.EXTRA_SUBJECT, "BHARAT JARVIS")
+                    putExtra(Intent.EXTRA_TEXT, body)
+                }
+            }
+            command.startsWith("एसएमएस लिखो ") || command.startsWith("sms ") -> {
+                val body = raw.substringAfter(' ').trim()
+                if (body.isBlank()) return "SMS का संदेश भी लिखें।"
+                Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).apply {
+                    putExtra("sms_body", body)
+                }
+            }
             command.startsWith("कॉल करो ") || command.startsWith("फोन लगाओ ") || command.startsWith("call ") -> {
                 val number = raw.filter { it.isDigit() || it == '+' }
                 if (number.isBlank()) return "किस नंबर पर कॉल करनी है? मैं डायलर खोल सकता हूँ; कॉल आप स्वयं शुरू करेंगे।"
@@ -41,8 +64,12 @@ class DeviceCommandHandler(private val context: Context) {
         }
         return try {
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            context.startActivity(intent)
-            "अनुरोधित स्क्रीन खोल दी है। कॉल या अन्य अंतिम कार्रवाई आप स्वयं फोन पर पूरी करें।"
+            if (intent.action == Intent.ACTION_SEND) {
+                context.startActivity(Intent.createChooser(intent, "शेयर करने के लिए ऐप चुनें"))
+            } else {
+                context.startActivity(intent)
+            }
+            "ड्राफ्ट/स्क्रीन खोल दी है। संदेश या ईमेल भेजने से पहले जाँचें और स्वयं Send दबाएँ।"
         } catch (_: Exception) {
             "यह स्क्रीन इस फोन पर नहीं खुल सकी।"
         }

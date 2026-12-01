@@ -138,11 +138,11 @@ class MainActivity : ComponentActivity() {
                         if (extracted.isBlank()) {
                             ocrStatus.value = "इस फोटो में पढ़ने योग्य टेक्स्ट नहीं मिला। साफ़ और सीधी फोटो चुनें।"
                         } else {
-                            ocrDraft.value = "दस्तावेज़ से पढ़ा गया टेक्स्ट (भेजने से पहले जाँचें):\\n" + extracted
+                            ocrDraft.value = "दस्तावेज़ से पढ़ा गया टेक्स्ट (भेजने से पहले जाँचें):\n" + extracted
                             ocrStatus.value = "टेक्स्ट पढ़ लिया गया। अब चैट ड्राफ्ट में जाँचें और जरूरत हो तो सुधारें।"
                         }
                     } catch (error: Exception) {
-                        ocrStatus.value = "OCR नहीं हो सका: ${error.message ?: \"अज्ञात त्रुटि\"}"
+                        ocrStatus.value = "OCR नहीं हो सका: ${error.message ?: "अज्ञात त्रुटि"}"
                     }
                 }
             }

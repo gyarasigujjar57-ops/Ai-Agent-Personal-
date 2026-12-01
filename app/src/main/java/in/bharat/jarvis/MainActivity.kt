@@ -351,8 +351,6 @@ class MainActivity : ComponentActivity() {
                             Divider()
                             Text("वैकल्पिक OpenAI-compatible एजेंट सर्वर", style = MaterialTheme.typography.titleSmall)
 
-
-                        if (showBackendSettings) {
                             OutlinedTextField(
                                 value = backendUrl,
                                 onValueChange = { backendUrl = it },

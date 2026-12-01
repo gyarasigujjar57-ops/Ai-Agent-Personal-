@@ -43,7 +43,7 @@ class AssistantForegroundService : Service() {
         }
         return builder
             .setContentTitle("BHARAT JARVIS")
-            .setContentText("बैकग्राउंड सेवा चालू है")
+            .setContentText("केवल स्थिति सूचना चालू है; लगातार सुनना सक्रिय नहीं है")
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
             .setOngoing(true)
             .build()

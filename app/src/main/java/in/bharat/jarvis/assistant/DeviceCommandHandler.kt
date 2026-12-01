@@ -33,7 +33,7 @@ class DeviceCommandHandler(private val context: Context) {
             command.contains("कैलेंडर खोलो") || command == "open calendar" ->
                 return launchPackage("com.google.android.calendar", "Calendar")
             command.startsWith("शेयर करो ") || command.startsWith("share ") -> {
-                val text = raw.substringAfter(' ').trim()
+                val text = if (command.startsWith("शेयर करो ")) raw.substringAfter("शेयर करो").trim() else raw.substringAfter("share ").trim()
                 if (text.isBlank()) return "शेयर करने के लिए टेक्स्ट भी लिखें।"
                 Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
@@ -41,7 +41,7 @@ class DeviceCommandHandler(private val context: Context) {
                 }
             }
             command.startsWith("ईमेल लिखो ") || command.startsWith("email ") -> {
-                val body = raw.substringAfter(' ').trim()
+                val body = if (command.startsWith("ईमेल लिखो ")) raw.substringAfter("ईमेल लिखो").trim() else raw.substringAfter("email ").trim()
                 if (body.isBlank()) return "ईमेल का संदेश भी लिखें।"
                 Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:")).apply {
                     putExtra(Intent.EXTRA_SUBJECT, "BHARAT JARVIS")
@@ -49,7 +49,7 @@ class DeviceCommandHandler(private val context: Context) {
                 }
             }
             command.startsWith("एसएमएस लिखो ") || command.startsWith("sms ") -> {
-                val body = raw.substringAfter(' ').trim()
+                val body = if (command.startsWith("एसएमएस लिखो ")) raw.substringAfter("एसएमएस लिखो").trim() else raw.substringAfter("sms ").trim()
                 if (body.isBlank()) return "SMS का संदेश भी लिखें।"
                 Intent(Intent.ACTION_SENDTO, Uri.parse("smsto:")).apply {
                     putExtra("sms_body", body)

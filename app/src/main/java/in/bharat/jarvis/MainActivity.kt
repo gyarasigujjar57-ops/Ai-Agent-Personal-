@@ -45,6 +45,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var localEngine: LlamatikLocalEngine
     private lateinit var preferences: SharedPreferences
     private var speechOutput: TextToSpeech? = null
+    private var pendingExportText: String = ""
     private val voiceDraft = mutableStateOf("")
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
@@ -87,6 +88,19 @@ class MainActivity : ComponentActivity() {
         if (permissions.isNotEmpty()) permissionLauncher.launch(permissions.toTypedArray())
 
         preferences = getSharedPreferences("jarvis_connections", MODE_PRIVATE)
+        val exportChat = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { uri ->
+            if (uri != null) {
+                try {
+                    contentResolver.openOutputStream(uri)?.bufferedWriter(Charsets.UTF_8)?.use { writer ->
+                        writer.write(pendingExportText)
+                    }
+                    backendStatus.value = "चैट export फ़ाइल सेव हो गई।"
+                } catch (error: Exception) {
+                    backendStatus.value = "चैट export नहीं हो सका: ${error.message ?: "त्रुटि"}"
+                }
+            }
+        }
+
         val memory = ChatMemoryStore(this)
         val router = AgentRouter()
         val deviceCommands = DeviceCommandHandler(this)
@@ -172,6 +186,17 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("फोन से GGUF AI मॉडल चुनें") }
                         Text(modelStatus.value, style = MaterialTheme.typography.bodySmall)
+
+                        OutlinedButton(
+                            onClick = {
+                                pendingExportText = memory.latest(10000).joinToString("\\n\\n") { message ->
+                                    "[${message.speaker}] ${message.text}"
+                                }
+                                if (pendingExportText.isBlank()) pendingExportText = "अभी कोई चैट इतिहास उपलब्ध नहीं है।"
+                                exportChat.launch("bharat-jarvis-chat.txt")
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("चैट इतिहास export करें") }
 
                         OutlinedButton(
                             onClick = { showClearHistoryDialog = true },

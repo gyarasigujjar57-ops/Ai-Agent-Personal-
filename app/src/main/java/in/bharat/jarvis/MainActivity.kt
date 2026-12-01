@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity() {
     private var speechOutput: TextToSpeech? = null
     private var pendingExportText: String = ""
     private val voiceDraft = mutableStateOf("")
+    private val incomingShare = mutableStateOf("")
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
@@ -79,6 +80,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        incomingShare.value = sharedTextFrom(intent).orEmpty()
         localEngine = LlamatikLocalEngine()
         speechOutput = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) speechOutput?.language = Locale("hi", "IN")
@@ -314,6 +316,12 @@ class MainActivity : ComponentActivity() {
                                 preferences.edit().putBoolean("speak_replies", it).apply()
                             })
                         }
+                        LaunchedEffect(incomingShare.value) {
+                            if (incomingShare.value.isNotBlank()) {
+                                draft = incomingShare.value
+                                incomingShare.value = ""
+                            }
+                        }
                         LaunchedEffect(voiceDraft.value) {
                             if (voiceDraft.value.isNotBlank()) {
                                 draft = voiceDraft.value
@@ -398,6 +406,17 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onNewIntent(newIntent: Intent) {
+        super.onNewIntent(newIntent)
+        setIntent(newIntent)
+        incomingShare.value = sharedTextFrom(newIntent).orEmpty()
+    }
+
+    private fun sharedTextFrom(source: Intent?): String? {
+        if (source?.action != Intent.ACTION_SEND || source.type != "text/plain") return null
+        return source.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString()?.trim()?.takeIf { it.isNotBlank() }
     }
 
     private fun queryDisplayName(uri: Uri): String {

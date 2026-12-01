@@ -1,35 +1,37 @@
 # BHARAT JARVIS — AI Agent Personal
 
-एक ही Android APK में personal assistant बनाने का प्रोजेक्ट। UI, local AI और आगे के online agent connectors एक ही app shell में रहेंगे।
+एक ही Android APK में personal assistant बनाने का प्रोजेक्ट। UI, local AI और online agent connectors इसी app shell में जुड़ेंगे।
 
-## जो वास्तविक रूप से जोड़ा गया है
+## इस repository में अब जोड़ा गया है
 
-- Android app module और शुरुआती chat screen
-- स्थानीय SQLite chat history
+- Android app और शुरुआती chat screen
+- SQLite में स्थानीय chat history
 - User-started foreground service का आधार
-- Llamatik Android SDK dependency: llama.cpp local LLM, Whisper speech recognition और Stable-Diffusion आधारित image/video primitives
-- LlamatikLocalEngine adapter: GGUF model path से local model load/generate करने का Kotlin bridge
+- Llamatik Android SDK dependency: llama.cpp local LLM, Whisper speech recognition और Stable-Diffusion image/video primitives
+- GGUF फ़ाइल चुनने और local LLM load/generate करने का UI path
+- OpenJarvis OpenAI-compatible API client; app में HTTPS server URL और model देकर online chat connect कर सकते हैं
 - GitHub Actions debug APK workflow
 
-Llamatik SDK को APK build में जोड़ा गया है। अभी model import/download UI, model selection, microphone-to-Whisper flow और image/video generation screen पूरी तरह wire नहीं हैं। इसलिए अभी इसे तैयार offline AI assistant कहना सही नहीं होगा।
+## अभी चलाने के लिए क्या चाहिए
 
-## आगे के open-source integrations का सही स्थान
+- Offline LLM: compatible GGUF model file. App में मॉडल चुनने पर वह app storage में copy होकर load होगा। Model का आकार और फोन की RAM/CPU performance तय करेंगे।
+- Online OpenJarvis: पहले से चल रहा OpenJarvis server, उसका HTTPS URL और उस server पर उपलब्ध model. यह repository अपने-आप कोई cloud server या free GPU provision नहीं करती।
+- किसी भी external service का secret APK या public repository में hard-code नहीं किया जाएगा।
 
-- OpenJarvis: backend agent orchestration, tools, traces और searchable memory.
-- OpenClaw / Hermes Agent: optional backend agent runtimes; इन्हें Android APK में desktop/server dependencies की तरह copy नहीं किया जाएगा।
-- Pipecat / LiveKit: realtime voice transport/backend विकल्प.
-- sherpa-onnx / openWakeWord: Android-compatible wake-word and speech pipeline का मूल्यांकन.
-- ComfyUI / Wan 2.2: GPU/server-side media generation; फोन APK से एकीकृत backend workflow, यदि उपलब्ध compute इसे चला सके.
+## बाकी open-source projects का integration तरीका
 
-इनमें से जो server/GPU पर चलते हैं, वे एक ही app के backend connectors होंगे—अलग Android apps नहीं। कोई external account, API key या hosted server अपने-आप उपलब्ध नहीं हो जाता। Secrets APK या public GitHub repo में नहीं रखे जाएंगे।
+- OpenJarvis: app का online agent endpoint connector जोड़ा गया है; server deployment अभी बाकी है।
+- OpenClaw / Hermes Agent: backend runtimes हैं। इनके privileged gateway/API को app में सीधे जोड़ने से पहले permissions और safe tool scopes सीमित करने होंगे।
+- Pipecat / LiveKit: realtime voice backend विकल्प; अभी connected नहीं।
+- sherpa-onnx / openWakeWord: Android-compatible wake-word path का मूल्यांकन बाकी है। Llamatik में Whisper STT SDK मौजूद है, पर microphone-to-transcription flow अभी नहीं जुड़ा।
+- ComfyUI / Wan 2.2: GPU/server-side media pipeline; फोन APK अकेले इनका पूरा runtime नहीं चला सकता।
+
+ये सभी अलग Android apps नहीं बनेंगे। App एक ही रहेगा; server/GPU वाले modules उसी app के backend connectors होंगे।
 
 ## APK build
 
-GitHub → Actions → Build BHARAT JARVIS APK. Push के बाद workflow build शुरू करता है। सफल build के बाद BHARAT-JARVIS-debug artifact मिलेगा।
+GitHub → Actions → Build BHARAT JARVIS APK. Successful run के बाद BHARAT-JARVIS-debug artifact मिलेगा।
 
 ## जरूरी सीमाएँ
 
-- GGUF model file अलग से चाहिए; उसे APK में pack नहीं किया गया है क्योंकि इससे APK बहुत बड़ा हो सकता है।
-- स्थानीय model की speed और चलने की क्षमता फोन की RAM, CPU और free storage पर निर्भर करेगी।
-- Android microphone foreground service, notification और battery restrictions लागू करता है; हर फोन पर 24/7 wake-word की गारंटी नहीं है।
-- Email, social accounts और phone actions के लिए official authorization और user confirmation जरूरी होंगे।
+Android microphone foreground service, notification और battery restrictions लागू करता है; हर फोन पर 24/7 wake-word की गारंटी नहीं है। Email, social accounts और phone actions के लिए official authorization और external actions से पहले user confirmation जरूरी होंगे।

@@ -55,7 +55,7 @@ class MainActivity : ComponentActivity() {
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
-    private val pdfStatus = mutableStateOf("PDF OCR अभी इस्तेमाल नहीं हुआ है।")
+    private val pdfStatus = mutableStateOf("PDF OCR अभी इस्तेमाल नहीं हुआ है।")\n    private val offlineSpeechStatus = mutableStateOf("Hindi offline speech model अभी डाउनलोड नहीं है।")
 
     private val modelPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -87,7 +87,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         incomingShare.value = sharedTextFrom(intent).orEmpty()
-        localEngine = LlamatikLocalEngine()
+        localEngine = LlamatikLocalEngine()\n        val offlineHindiSpeech = OfflineHindiSpeechEngine(this)\n        offlineSpeechStatus.value = if (offlineHindiSpeech.isModelReady()) "Hindi offline speech model तैयार है।" else "Hindi offline model एक बार डाउनलोड करना होगा (लगभग 190 MB)।"
         speechOutput = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) speechOutput?.language = Locale("hi", "IN")
         }
@@ -413,6 +413,49 @@ class MainActivity : ComponentActivity() {
                                 catch (_: ActivityNotFoundException) { backendStatus.value = "इस फोन में Speech Recognition सेवा उपलब्ध नहीं है।" }
                             }) { Text("माइक") }
                         }
+
+                        OutlinedButton(
+                            onClick = {
+                                lifecycleScope.launch {
+                                    offlineSpeechStatus.value = "Hindi offline model डाउनलोड हो रहा है; पहली बार इंटरनेट चाहिए…"
+                                    try {
+                                        withContext(Dispatchers.IO) {
+                                            offlineHindiSpeech.downloadModel { progress ->
+                                                runOnUiThread { offlineSpeechStatus.value = progress }
+                                            }
+                                        }
+                                        offlineSpeechStatus.value = "Hindi offline speech model तैयार है। अब इंटरनेट के बिना बोल सकते हैं।"
+                                    } catch (error: Exception) {
+                                        offlineSpeechStatus.value = "Model डाउनलोड नहीं हुआ: ${error.message ?: "त्रुटि"}"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = !offlineHindiSpeech.isModelReady()
+                        ) { Text("Hindi offline speech model डाउनलोड करें") }
+                        OutlinedButton(
+                            onClick = {
+                                lifecycleScope.launch {
+                                    offlineSpeechStatus.value = "अब 8 सेकंड तक बोलें…"
+                                    try {
+                                        val transcript = withContext(Dispatchers.IO) {
+                                            offlineHindiSpeech.recordAndTranscribe(8)
+                                        }
+                                        if (transcript.isNotBlank()) {
+                                            voiceDraft.value = transcript
+                                            offlineSpeechStatus.value = "ऑफलाइन आवाज़ टेक्स्ट में बदल गई।"
+                                        } else {
+                                            offlineSpeechStatus.value = "आवाज़ समझ नहीं आई; फिर से कोशिश करें।"
+                                        }
+                                    } catch (error: Exception) {
+                                        offlineSpeechStatus.value = "Offline speech नहीं चला: ${error.message ?: "त्रुटि"}"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = offlineHindiSpeech.isModelReady() && !sending
+                        ) { Text("Hindi offline mic (8 सेकंड)") }
+                        Text(offlineSpeechStatus.value, style = MaterialTheme.typography.bodySmall)
                         OutlinedButton(
                             onClick = { documentPicker.launch(arrayOf("image/*")) },
                             modifier = Modifier.fillMaxWidth()

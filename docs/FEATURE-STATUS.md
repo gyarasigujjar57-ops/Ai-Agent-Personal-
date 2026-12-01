@@ -14,7 +14,7 @@
 | Background status notification | User-started foreground service currently keeps only a persistent status notification; it does not listen continuously or run an autonomous assistant loop |
 | Device shortcuts | Opens Android Settings, Wi-Fi/Bluetooth settings, camera intent, dialer, YouTube, Instagram, WhatsApp, Gmail, and Calendar when installed |
 | Share to BHARAT JARVIS | Android share target accepts user-selected plain text/URLs from another app and places it in the chat draft; it does not read private app data |
-| Image OCR | Bundled ML Kit Latin + Devanagari OCR reads one user-selected image locally and puts extracted text into the editable chat draft; no PDF/multipage processing or automatic form filling yet |
+| Image/PDF OCR | Bundled ML Kit Latin + Devanagari OCR reads selected images locally; Android PdfRenderer processes up to 25 selected PDF pages sequentially and places extracted text into the editable draft. Not yet tested on physical devices or on scanned/large PDFs. |
 | Consequential actions | Calls are handed to the dialer; no silent calls, message sending, posting, payments, or form submissions |
 | Optional agent server client | OpenAI-compatible model-listing and chat client; requires a separately hosted compatible server. This is not a free API or a bundled server. |
 | OpenClaw / Hermes | Not bundled; requires separate hosting and secure configuration |
@@ -28,7 +28,7 @@
 | Form/document assistant | OCR, document parsing, eligibility checks, website adapters, and form filling not implemented |
 | Image/video generation | Not connected; high-quality generation needs a separate capable runtime/GPU backend |
 | Network policy | Offline-first; online fallback is opt-in |
-| APK build | v0.10.0 debug APK build succeeded for commit 83c235ae4165db933627cae00cf5612035e3c38e (run 46708087052); v0.11.0 build pending |
+| APK build | v0.10.0 debug APK build succeeded for commit 83c235ae4165db933627cae00cf5612035e3c38e (run 46708087052); v0.12.0 build pending |
 | Real-device validation | Pending; CI success does not prove runtime behavior on the phone |
 
 A dependency, placeholder, or API client does not count as a completed end-to-end feature. Mark a feature complete only after its user-facing flow and a real test succeed.

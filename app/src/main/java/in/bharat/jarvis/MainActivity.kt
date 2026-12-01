@@ -294,12 +294,13 @@ class MainActivity : ComponentActivity() {
                                         val reply = withContext(Dispatchers.IO) {
                                             val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\\n") { it.speaker + ": " + it.text }
                                             val assistantPrompt = "तुम BHARAT JARVIS हो। हिंदी/हिंग्लिश में सटीक उत्तर दो।\\nपिछली बातचीत:\\n" + recentContext + "\\nवर्तमान अनुरोध: " + userText
-                                            val localReply = if (localEngine.isReady()) {
+                                            // Run explicit device shortcuts before model inference.
+                                            val deviceAction = deviceCommands.execute(userText)
+                                            val localReply = if (deviceAction == null && localEngine.isReady()) {
                                                 try { localEngine.generate(assistantPrompt) }
                                                 catch (error: Exception) { null }
                                             } else null
 
-                                            val deviceAction = deviceCommands.execute(userText)
                                             when {
                                                 deviceAction != null -> deviceAction
                                                 !localReply.isNullOrBlank() -> localReply

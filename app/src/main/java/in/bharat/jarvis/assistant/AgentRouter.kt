@@ -1,4 +1,4 @@
-package bharat.jarvis.assistant
+package com.bharat.jarvis.assistant
 
 data class AgentReply(val persona: String, val text: String, val capability: String)
 

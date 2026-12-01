@@ -35,3 +35,8 @@ GitHub → Actions → Build BHARAT JARVIS APK. Successful run के बाद 
 ## जरूरी सीमाएँ
 
 Android microphone foreground service, notification और battery restrictions लागू करता है; हर फोन पर 24/7 wake-word की गारंटी नहीं है। Email, social accounts और phone actions के लिए official authorization और external actions से पहले user confirmation जरूरी होंगे।
+
+
+## Share text from another app
+
+Use Android Share on text or a URL in another app and select BHARAT JARVIS. The shared plain text is placed into the chat draft for you to review before sending. This is an explicit share action; the app does not read private messages or accounts in the background.

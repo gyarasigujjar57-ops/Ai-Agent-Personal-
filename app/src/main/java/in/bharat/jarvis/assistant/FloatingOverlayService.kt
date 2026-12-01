@@ -6,7 +6,6 @@ import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
@@ -33,9 +32,7 @@ class FloatingOverlayService : Service() {
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
-                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
-            else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT
@@ -82,16 +79,24 @@ class FloatingOverlayService : Service() {
         val root = bubble ?: return
         if (!expanded) {
             val label = TextView(this).apply {
-                text = "BHARAT JARVIS\nटैप: चैट खोलें\nलंबा दबाएँ: बंद करें"
+                text = "BHARAT JARVIS\nटैप: चैट खोलें"
                 textSize = 13f
                 setTextColor(Color.DKGRAY)
                 setPadding(8, 8, 8, 8)
                 setOnClickListener { openAssistant() }
             }
             root.addView(label)
+            val close = TextView(this).apply {
+                text = "फ्लोटिंग आइकन बंद करें"
+                textSize = 12f
+                setTextColor(Color.rgb(150, 40, 40))
+                setPadding(8, 6, 8, 6)
+                setOnClickListener { stopSelf() }
+            }
+            root.addView(close)
             expanded = true
-        } else if (root.childCount > 1) {
-            root.removeViewAt(1)
+        } else {
+            while (root.childCount > 1) root.removeViewAt(1)
             expanded = false
         }
     }

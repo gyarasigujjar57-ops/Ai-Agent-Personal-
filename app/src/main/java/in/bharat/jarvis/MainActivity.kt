@@ -55,6 +55,11 @@ class MainActivity : ComponentActivity() {
     ) { uri: Uri? ->
         if (uri != null) {
             lifecycleScope.launch {
+                val selectedName = queryDisplayName(uri)
+                if (!selectedName.endsWith(".gguf", ignoreCase = true)) {
+                    modelStatus.value = "गलत फ़ाइल चुनी गई: $selectedName। कृपया GGUF मॉडल फ़ाइल चुनें।"
+                    return@launch
+                }
                 modelStatus.value = "मॉडल कॉपी और लोड हो रहा है। बड़ी फ़ाइल में समय लग सकता है…"
                 try {
                     val path = withContext(Dispatchers.IO) { copyModelToAppStorage(uri) }
@@ -384,6 +389,12 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    private fun queryDisplayName(uri: Uri): String {
+        return contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) cursor.getString(0).orEmpty() else ""
+        }.orEmpty()
     }
 
     private fun copyModelToAppStorage(uri: Uri): String {

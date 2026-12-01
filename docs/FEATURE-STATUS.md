@@ -4,12 +4,12 @@
 |---|---|
 | Android app shell | Starter implementation |
 | User-started foreground service | Starter implementation; device testing required |
-| Local chat storage | SQLite helper implemented |
+| Local chat storage | SQLite helper implemented; latest 100 messages shown; long-term semantic search pending |
 | Basic offline command router | Fixed rules only; not a general LLM |
 | Llamatik Android SDK | Dependency added |
-| Llamatik llama.cpp local LLM | GGUF picker and adapter added; real-device model test pending |
+| Llamatik llama.cpp local LLM | GGUF picker, app-private model copy, last-model auto-restore and offline-first routing added; build and real-device model test pending |
 | Llamatik Whisper / image generation primitives | SDK dependency only; end-to-end flows not wired |
-| OpenAI-compatible agent gateway client | Added for OpenClaw/Hermes-compatible models and chat endpoints; token is session-only |
+| OpenAI-compatible agent gateway client | Added for OpenClaw/Hermes-compatible models and chat endpoints; token is session-only; online use is opt-in fallback only |
 | OpenClaw runtime | Not bundled; must run as a private backend. Its chat endpoint is disabled by default and its bearer token is a full operator credential |
 | Hermes Agent runtime | Not bundled; its API server must be separately enabled and protected with a key |
 | LiveKit Android SDK | Dependency added; room connection and voice UI not wired |
@@ -22,6 +22,6 @@
 | Phone UI automation | Not implemented |
 | Email / calendar / YouTube / Instagram | Not connected |
 | ComfyUI / Wan 2.2 media pipeline | Not connected; needs a separate GPU-capable runtime and workflow API |
-| APK build and device tests | Not verified; inspect GitHub Actions before claiming a working APK |
+| Network policy | Offline-first; online fallback is disabled by default and requires the user to switch it on |\n| APK build and device tests | Not verified; inspect GitHub Actions before claiming a working APK |
 
 A dependency or API client being present does not mean the complete feature is connected. Mark a feature complete only after the user-facing flow and a real end-to-end test succeed.

@@ -24,6 +24,7 @@ import in.bharat.jarvis.assistant.ChatMemoryStore
 import in.bharat.jarvis.assistant.ChatMessage
 import in.bharat.jarvis.assistant.AssistantForegroundService
 import in.bharat.jarvis.assistant.LlamatikLocalEngine
+import in.bharat.jarvis.assistant.OpenJarvisApiClient
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var localEngine: LlamatikLocalEngine
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
+    private val backendStatus = mutableStateOf("ऑनलाइन OpenJarvis सर्वर सेट नहीं है।")
 
     private val modelPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -73,11 +75,15 @@ class MainActivity : ComponentActivity() {
 
         val memory = ChatMemoryStore(this)
         val router = AgentRouter()
+        val preferences = getSharedPreferences("jarvis_connections", MODE_PRIVATE)
 
         setContent {
             var running by remember { mutableStateOf(false) }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
+            var showBackendSettings by remember { mutableStateOf(false) }
+            var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
+            var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "qwen3:8b") ?: "qwen3:8b") }
             val messages = remember { mutableStateListOf<ChatMessage>().apply { addAll(memory.latest()) } }
 
             MaterialTheme {
@@ -93,7 +99,7 @@ class MainActivity : ComponentActivity() {
                 ) { padding ->
                     Column(
                         modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
@@ -113,6 +119,56 @@ class MainActivity : ComponentActivity() {
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("फोन से GGUF AI मॉडल चुनें") }
                         Text(modelStatus.value, style = MaterialTheme.typography.bodySmall)
+
+                        OutlinedButton(
+                            onClick = { showBackendSettings = !showBackendSettings },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (showBackendSettings) "ऑनलाइन सेटिंग बंद करें" else "OpenJarvis ऑनलाइन एजेंट जोड़ें") }
+
+                        if (showBackendSettings) {
+                            OutlinedTextField(
+                                value = backendUrl,
+                                onValueChange = { backendUrl = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("OpenJarvis HTTPS सर्वर URL") },
+                                placeholder = { Text("https://your-server.example") },
+                                singleLine = true
+                            )
+                            OutlinedTextField(
+                                value = backendModel,
+                                onValueChange = { backendModel = it },
+                                modifier = Modifier.fillMaxWidth(),
+                                label = { Text("मॉडल नाम") },
+                                placeholder = { Text("qwen3:8b") },
+                                singleLine = true
+                            )
+                            Button(
+                                onClick = {
+                                    preferences.edit()
+                                        .putString("openjarvis_url", backendUrl.trim())
+                                        .putString("openjarvis_model", backendModel.trim())
+                                        .apply()
+                                    lifecycleScope.launch {
+                                        backendStatus.value = "OpenJarvis सर्वर जाँचा जा रहा है…"
+                                        try {
+                                            val client = OpenJarvisApiClient(backendUrl, backendModel)
+                                            val healthy = client.healthCheck()
+                                            val availableModels = if (healthy) client.listModels() else emptyList()
+                                            backendStatus.value = when {
+                                                !healthy -> "सर्वर जवाब नहीं दे रहा। URL और सर्वर चालू होने की जाँचें।"
+                                                availableModels.isNotEmpty() && backendModel !in availableModels ->
+                                                    "सर्वर चालू है, लेकिन चुना मॉडल सूची में नहीं मिला: ${availableModels.joinToString()}"
+                                                else -> "OpenJarvis सर्वर जुड़ गया। मॉडल सूची: ${availableModels.joinToString().ifBlank { "उपलब्ध नहीं" }}"
+                                            }
+                                        } catch (error: Exception) {
+                                            backendStatus.value = "कनेक्शन नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}"
+                                        }
+                                    }
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("सेव करें और कनेक्शन जाँचें") }
+                            Text(backendStatus.value, style = MaterialTheme.typography.bodySmall)
+                        }
 
                         LazyColumn(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -146,14 +202,25 @@ class MainActivity : ComponentActivity() {
                                     sending = true
                                     lifecycleScope.launch {
                                         val reply = withContext(Dispatchers.IO) {
-                                            if (localEngine.isReady()) {
-                                                try {
+                                            when {
+                                                backendUrl.isNotBlank() -> try {
+                                                    OpenJarvisApiClient(backendUrl, backendModel).chat(
+                                                        userText,
+                                                        "You are BHARAT JARVIS, a concise Hindi-first personal assistant. Be accurate and ask before external actions."
+                                                    )
+                                                } catch (error: Exception) {
+                                                    if (localEngine.isReady()) {
+                                                        "ऑनलाइन सर्वर उपलब्ध नहीं था; ऑफलाइन मॉडल का जवाब: ${localEngine.generate(userText)}"
+                                                    } else {
+                                                        "OpenJarvis कनेक्शन विफल: ${error.message ?: "अज्ञात त्रुटि"}"
+                                                    }
+                                                }
+                                                localEngine.isReady() -> try {
                                                     localEngine.generate(userText)
                                                 } catch (error: Exception) {
                                                     "स्थानीय AI में त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"
                                                 }
-                                            } else {
-                                                router.respond(userText).text
+                                                else -> router.respond(userText).text
                                             }
                                         }
                                         val replyId = memory.add("JARVIS", reply)
@@ -167,7 +234,7 @@ class MainActivity : ComponentActivity() {
                         ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
 
                         Text(
-                            "ऑफलाइन AI के लिए अपना compatible GGUF मॉडल चुनें। बिना मॉडल के केवल शुरुआती कमांड मोड चलता है।",
+                            "ऑनलाइन OpenJarvis या स्थानीय GGUF मॉडल से जवाब मिलेगा। दोनों सेट न हों तो शुरुआती कमांड मोड चलेगा।",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

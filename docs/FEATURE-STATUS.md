@@ -22,13 +22,13 @@
 | sherpa-onnx | Not integrated; offline STT/TTS engine and model assets remain future work |
 | Wake word | Not implemented |
 | JARVIS / MAYA dual persona | Two response-style labels in UI; not independent agents |
-| Accessibility automation | Not implemented; future automation must be user-enabled and confirm consequential actions |
+| Accessibility screen text | User-initiated read command is implemented through an Android AccessibilityService adapted from the MIT-licensed Open Jarvis project; the user must enable it in Android Settings. It skips password fields and does not click, type, monitor, or send actions. Not yet runtime-tested. |
 | Email / calendar account access | Not connected to account APIs |
 | WhatsApp message access | Not connected; no private-chat bypass |
 | Form/document assistant | OCR, document parsing, eligibility checks, website adapters, and form filling not implemented |
 | Image/video generation | Not connected; high-quality generation needs a separate capable runtime/GPU backend |
 | Network policy | Offline-first; online fallback is opt-in |
-| APK build | v0.8.1 debug APK build succeeded for commit 57c0b0bf3c4ba4a93d7af4f3a561027296aa0581 (run 46707161448); v0.10.0 build pending |
+| APK build | v0.10.0 debug APK build succeeded for commit 83c235ae4165db933627cae00cf5612035e3c38e (run 46708087052); v0.11.0 build pending |
 | Real-device validation | Pending; CI success does not prove runtime behavior on the phone |
 
 A dependency, placeholder, or API client does not count as a completed end-to-end feature. Mark a feature complete only after its user-facing flow and a real test succeed.

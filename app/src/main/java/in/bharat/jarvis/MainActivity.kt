@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
 import android.speech.tts.TextToSpeech
+import android.speech.RecognizerIntent
+import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -42,6 +44,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var localEngine: LlamatikLocalEngine
     private lateinit var preferences: SharedPreferences
     private var speechOutput: TextToSpeech? = null
+    private val voiceDraft = mutableStateOf("")
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
@@ -95,6 +98,13 @@ class MainActivity : ComponentActivity() {
                 } catch (error: Exception) {
                     modelStatus.value = "ऑफलाइन मॉडल लोड नहीं हुआ: ${error.message ?: "त्रुटि"}"
                 }
+            }
+        }
+
+        val speechInput = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode == RESULT_OK) {
+                val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+                if (spoken.isNotBlank()) voiceDraft.value = spoken
             }
         }
 
@@ -240,6 +250,25 @@ class MainActivity : ComponentActivity() {
                                 speakReplies = it
                                 preferences.edit().putBoolean("speak_replies", it).apply()
                             })
+                        }
+                        LaunchedEffect(voiceDraft.value) {
+                            if (voiceDraft.value.isNotBlank()) {
+                                draft = voiceDraft.value
+                                voiceDraft.value = ""
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("बोलकर लिखें", modifier = Modifier.weight(1f))
+                            OutlinedButton(onClick = {
+                                val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                                    putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                                    putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                                    putExtra(RecognizerIntent.EXTRA_PROMPT, "अपना संदेश बोलें")
+                                }
+                                try { speechInput.launch(intent) }
+                                catch (_: ActivityNotFoundException) { backendStatus.value = "इस फोन में Speech Recognition सेवा उपलब्ध नहीं है।" }
+                            }) { Text("माइक") }
                         }
                         OutlinedTextField(
                             value = draft,

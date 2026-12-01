@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "in.bharat.jarvis"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "in.bharat.jarvis"

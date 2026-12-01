@@ -2,6 +2,7 @@ package com.bharat.jarvis
 
 import android.Manifest
 import android.content.Intent
+import android.content.SharedPreferences
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -20,11 +21,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bharat.jarvis.assistant.AgentRouter
-import in.bharat.jarvis.assistant.ChatMemoryStore
-import in.bharat.jarvis.assistant.ChatMessage
-import in.bharat.jarvis.assistant.AssistantForegroundService
-import in.bharat.jarvis.assistant.LlamatikLocalEngine
-import in.bharat.jarvis.assistant.AgentServerApiClient
+import com.bharat.jarvis.assistant.ChatMemoryStore
+import com.bharat.jarvis.assistant.ChatMessage
+import com.bharat.jarvis.assistant.AssistantForegroundService
+import com.bharat.jarvis.assistant.LlamatikLocalEngine
+import com.bharat.jarvis.assistant.AgentServerApiClient
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -37,6 +38,7 @@ class MainActivity : ComponentActivity() {
     ) { }
 
     private lateinit var localEngine: LlamatikLocalEngine
+    private lateinit var preferences: SharedPreferences
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
@@ -74,9 +76,9 @@ class MainActivity : ComponentActivity() {
         }
         if (permissions.isNotEmpty()) permissionLauncher.launch(permissions.toTypedArray())
 
+        preferences = getSharedPreferences("jarvis_connections", MODE_PRIVATE)
         val memory = ChatMemoryStore(this)
         val router = AgentRouter()
-        val preferences = getSharedPreferences("jarvis_connections", MODE_PRIVATE)
         val savedModelPath = preferences.getString("local_model_path", null)
         if (!savedModelPath.isNullOrBlank() && File(savedModelPath).exists()) {
             lifecycleScope.launch(Dispatchers.IO) {

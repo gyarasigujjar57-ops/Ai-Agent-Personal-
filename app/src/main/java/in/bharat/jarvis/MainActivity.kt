@@ -8,6 +8,7 @@ import android.speech.RecognizerIntent
 import android.content.ActivityNotFoundException
 import android.content.pm.PackageManager
 import android.net.Uri
+import android.provider.Settings
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -156,7 +157,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            var running by remember { mutableStateOf(false) }
+            var running by remember { mutableStateOf(false) }\n            var overlayRunning by remember { mutableStateOf(false) }
             var assistantPersona by remember { mutableStateOf(preferences.getString("assistant_persona", "JARVIS") ?: "JARVIS") }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
@@ -198,6 +199,24 @@ class MainActivity : ComponentActivity() {
                                 running = !running
                             }) { Text(if (running) "सूचना बंद करें" else "सूचना चालू करें") }
                         }
+
+                        OutlinedButton(
+                            onClick = {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
+                                    val permissionIntent = Intent(
+                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                        Uri.parse("package:$packageName")
+                                    )
+                                    startActivity(permissionIntent)
+                                    backendStatus.value = "Android Settings में BHARAT JARVIS को Display over other apps अनुमति दें, फिर यह बटन दोबारा दबाएँ।"
+                                } else {
+                                    val overlayIntent = Intent(this@MainActivity, com.bharat.jarvis.assistant.FloatingOverlayService::class.java)
+                                    if (overlayRunning) stopService(overlayIntent) else startService(overlayIntent)
+                                    overlayRunning = !overlayRunning
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(if (overlayRunning) "फ्लोटिंग JARVIS बंद करें" else "फ्लोटिंग JARVIS चालू करें") }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Assistant mode", modifier = Modifier.weight(1f))

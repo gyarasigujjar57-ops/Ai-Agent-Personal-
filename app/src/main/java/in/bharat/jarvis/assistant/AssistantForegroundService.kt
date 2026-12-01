@@ -1,4 +1,4 @@
-package bharat.jarvis.assistant
+package com.bharat.jarvis.assistant
 
 import android.app.Notification
 import android.app.NotificationChannel

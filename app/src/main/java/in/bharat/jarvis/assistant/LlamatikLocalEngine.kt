@@ -1,4 +1,4 @@
-package in.bharat.jarvis.assistant
+package bharat.jarvis.assistant
 
 import com.llamatik.core.platform.LlamaBridge
 
@@ -22,6 +22,7 @@ class LlamatikLocalEngine {
             topK = 40,
             repeatPenalty = 1.1f,
             contextLength = 2048,
+            batchSize = 512,
             numThreads = 4,
             useMmap = true,
             flashAttention = false,

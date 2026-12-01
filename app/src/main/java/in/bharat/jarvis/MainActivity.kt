@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                                     val configuredBackendModel = backendModel.trim()
                                     lifecycleScope.launch {
                                         val reply = withContext(Dispatchers.IO) {
-                                            val recentContext = memory.latest(12).joinToString("\\n") { it.speaker + ": " + it.text }
+                                            val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\\n") { it.speaker + ": " + it.text }
                                             val assistantPrompt = "तुम BHARAT JARVIS हो। हिंदी/हिंग्लिश में सटीक उत्तर दो।\\nपिछली बातचीत:\\n" + recentContext + "\\nवर्तमान अनुरोध: " + userText
                                             val localReply = if (localEngine.isReady()) {
                                                 try { localEngine.generate(assistantPrompt) }

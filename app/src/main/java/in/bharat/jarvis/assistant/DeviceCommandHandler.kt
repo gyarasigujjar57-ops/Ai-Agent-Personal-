@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import java.util.Locale
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
 
 /**
  * Deliberately limited, user-visible Android shortcuts.
@@ -13,6 +15,14 @@ import java.util.Locale
 class DeviceCommandHandler(private val context: Context) {
     fun execute(raw: String): String? {
         val command = raw.trim().lowercase(Locale.ROOT)
+        if (command in listOf("समय बताओ", "अभी कितना बजा है", "what time is it", "current time")) {
+            val now = ZonedDateTime.now()
+            return "अभी समय है " + now.format(DateTimeFormatter.ofPattern("hh:mm a", Locale("hi", "IN"))) + "।"
+        }
+        if (command in listOf("आज की तारीख बताओ", "आज कौन सी तारीख है", "what is today's date", "today's date")) {
+            val now = ZonedDateTime.now()
+            return "आज की तारीख है " + now.format(DateTimeFormatter.ofPattern("dd MMMM yyyy", Locale("hi", "IN"))) + "।"
+        }
         val intent = when {
             command in listOf("सेटिंग खोलो", "फोन सेटिंग खोलो", "open settings") ->
                 Intent(Settings.ACTION_SETTINGS)

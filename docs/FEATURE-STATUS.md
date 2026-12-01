@@ -6,20 +6,21 @@
 | User-started foreground service | Starter implementation; device testing required |
 | Local chat storage | Implemented with SQLite helper |
 | Basic offline command router | Implemented; fixed rules only, not a general LLM |
-| Llamatik Android SDK dependency | Added to the APK build |
-| Llamatik llama.cpp local LLM adapter | Added; model import/load and device test still required |
-| Llamatik Whisper speech recognition | SDK included; audio capture/transcription flow not connected yet |
-| Llamatik Stable Diffusion image/video primitives | SDK included; model manager and generation UI not connected; device resource limits apply |
+| Llamatik Android SDK | Added to APK build |
+| Llamatik llama.cpp local LLM | Adapter and GGUF file-picker/load flow added; real-device test pending |
+| Llamatik Whisper speech recognition | SDK included; microphone-to-transcription flow not connected |
+| Llamatik Stable Diffusion image/video | SDK included; model selection and generation UI not connected; device limits apply |
+| OpenJarvis API client | Added; chat UI can use a configured HTTPS server and selected model |
+| OpenJarvis hosted runtime | Not provisioned; requires a running server and model engine |
+| OpenClaw / Hermes adapters | Not connected; security and runtime compatibility review required |
 | Wake word / “Jarvis” activation | Not implemented |
 | Spoken replies / Hindi TTS | Not implemented |
-| Online AI / backend agent routing | Not connected |
-| OpenJarvis / OpenClaw / Hermes backend adapters | Not connected |
 | JARVIS / MAYA dual persona and debate | Not implemented |
-| Long-term searchable memory | Not implemented; local message storage only |
+| Long-term searchable memory | Not implemented; local chat storage only |
 | Phone UI automation | Not implemented |
 | Email / calendar / YouTube / Instagram | Not connected |
 | WhatsApp private chat reading | Not supported; no bypass |
-| Video generation pipeline | Native SDK primitives included; full film pipeline not implemented |
-| APK build and device tests | CI workflow updated; result must be checked |
+| Full video-generation pipeline | Not implemented; native SDK primitives alone are not a full film pipeline |
+| APK build and device tests | CI is running; final result must be checked |
 
-A dependency being present does not mean its feature is already wired into the UI. A feature is marked connected only after its end-to-end path is implemented and tested.
+A dependency being present does not mean its feature is fully wired. A feature is marked connected only after its end-to-end path is implemented and tested.

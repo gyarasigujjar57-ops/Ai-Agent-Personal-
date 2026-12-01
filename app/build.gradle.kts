@@ -5,7 +5,7 @@ plugins {
 }
 android {
     namespace = "in.bharat.jarvis"
-    compileSdk = 35
+    compileSdk = 36
     defaultConfig {
         applicationId = "in.bharat.jarvis"
         minSdk = 26
@@ -30,7 +30,7 @@ dependencies {
 
     // Llamatik: local llama.cpp inference, Whisper speech recognition and
     // Stable-Diffusion-based image/video primitives through one Android SDK.
-    implementation("com.llamatik:sdk-android:2.5.2")
+    implementation("com.llamatik:sdk-android:2.2.2")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

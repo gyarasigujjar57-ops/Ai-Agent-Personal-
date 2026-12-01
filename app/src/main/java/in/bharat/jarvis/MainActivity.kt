@@ -351,8 +351,6 @@ class MainActivity : ComponentActivity() {
                             Divider()
                             Text("वैकल्पिक OpenAI-compatible एजेंट सर्वर", style = MaterialTheme.typography.titleSmall)
 
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (showBackendSettings) "ऑनलाइन सेटिंग बंद करें" else "एजेंट सर्वर ऑनलाइन एजेंट जोड़ें") }
 
                         if (showBackendSettings) {
                             OutlinedTextField(

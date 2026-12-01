@@ -12,8 +12,8 @@ android {
         applicationId = "com.bharat.jarvis"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7.1"
+        versionCode = 9
+        versionName = "0.8.0"
     }
 
     compileOptions {
@@ -43,9 +43,6 @@ dependencies {
     // On-device LLM engine (GGUF / llama.cpp).
     implementation("com.llamatik:core:2.2.2")
     implementation("com.llamatik:sdk:2.2.2")
-
-    // LiveKit Android transport SDK. Agent runtime remains a separately hosted service.
-    implementation("io.livekit:livekit-android:2.31.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

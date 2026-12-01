@@ -3,6 +3,7 @@ package com.bharat.jarvis
 import android.Manifest
 import android.content.Intent
 import android.content.SharedPreferences
+import android.speech.tts.TextToSpeech
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
@@ -27,6 +28,7 @@ import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
 import java.io.File
+import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -39,6 +41,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var localEngine: LlamatikLocalEngine
     private lateinit var preferences: SharedPreferences
+    private var speechOutput: TextToSpeech? = null
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
     private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
@@ -67,6 +70,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         localEngine = LlamatikLocalEngine()
+        speechOutput = TextToSpeech(this) { status ->
+            if (status == TextToSpeech.SUCCESS) speechOutput?.language = Locale("hi", "IN")
+        }
 
         val permissions = buildList {
             add(Manifest.permission.RECORD_AUDIO)
@@ -96,6 +102,7 @@ class MainActivity : ComponentActivity() {
             var running by remember { mutableStateOf(false) }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
+            var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", false)) }
             var showBackendSettings by remember { mutableStateOf(false) }
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
             var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
@@ -227,6 +234,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("जवाब आवाज़ में", modifier = Modifier.weight(1f))
+                            Switch(checked = speakReplies, onCheckedChange = {
+                                speakReplies = it
+                                preferences.edit().putBoolean("speak_replies", it).apply()
+                            })
+                        }
                         OutlinedTextField(
                             value = draft,
                             onValueChange = { draft = it },
@@ -269,6 +283,7 @@ class MainActivity : ComponentActivity() {
                                         }
                                         val replyId = memory.add("JARVIS", reply)
                                         messages.add(ChatMessage(replyId, "JARVIS", reply, System.currentTimeMillis()))
+                                        if (speakReplies) speechOutput?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reply")
                                         sending = false
                                     }
                                 }
@@ -300,6 +315,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         if (::localEngine.isInitialized) localEngine.close()
+        speechOutput?.stop()
+        speechOutput?.shutdown()
+        speechOutput = null
         super.onDestroy()
     }
 }

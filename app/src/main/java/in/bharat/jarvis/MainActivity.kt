@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bharat.jarvis.assistant.AgentRouter
+import com.bharat.jarvis.assistant.DeviceCommandHandler
 import com.bharat.jarvis.assistant.ChatMemoryStore
 import com.bharat.jarvis.assistant.ChatMessage
 import com.bharat.jarvis.assistant.AssistantForegroundService
@@ -88,6 +89,7 @@ class MainActivity : ComponentActivity() {
         preferences = getSharedPreferences("jarvis_connections", MODE_PRIVATE)
         val memory = ChatMemoryStore(this)
         val router = AgentRouter()
+        val deviceCommands = DeviceCommandHandler(this)
         val savedModelPath = preferences.getString("local_model_path", null)
         if (!savedModelPath.isNullOrBlank() && File(savedModelPath).exists()) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -298,6 +300,7 @@ class MainActivity : ComponentActivity() {
                                             } else null
 
                                             when {
+                                                deviceCommands.execute(userText) != null -> deviceCommands.execute(userText)!!
                                                 !localReply.isNullOrBlank() -> localReply
                                                 allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
                                                     AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(

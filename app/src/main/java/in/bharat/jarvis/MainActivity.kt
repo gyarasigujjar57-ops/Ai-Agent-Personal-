@@ -32,6 +32,7 @@ import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
 import com.bharat.jarvis.assistant.DocumentOcr
+import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -89,7 +90,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         incomingShare.value = sharedTextFrom(intent).orEmpty()
         localEngine = LlamatikLocalEngine()
-        val offlineHindiSpeech = OfflineHindiSpeechEngine(this)\n        offlineSpeechStatus.value = if (offlineHindiSpeech.isModelReady()) "Hindi offline speech model तैयार है।" else "Hindi offline model एक बार डाउनलोड करना होगा (लगभग 190 MB)।"
+        val offlineHindiSpeech = OfflineHindiSpeechEngine(this)
+        offlineSpeechStatus.value = if (offlineHindiSpeech.isModelReady()) "Hindi offline speech model तैयार है।" else "Hindi offline model एक बार डाउनलोड करना होगा (लगभग 190 MB)।"
         speechOutput = TextToSpeech(this) { status ->
             if (status == TextToSpeech.SUCCESS) speechOutput?.language = Locale("hi", "IN")
         }

@@ -24,7 +24,7 @@ import in.bharat.jarvis.assistant.ChatMemoryStore
 import in.bharat.jarvis.assistant.ChatMessage
 import in.bharat.jarvis.assistant.AssistantForegroundService
 import in.bharat.jarvis.assistant.LlamatikLocalEngine
-import in.bharat.jarvis.assistant.OpenJarvisApiClient
+import in.bharat.jarvis.assistant.AgentServerApiClient
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -38,7 +38,7 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var localEngine: LlamatikLocalEngine
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
-    private val backendStatus = mutableStateOf("ऑनलाइन OpenJarvis सर्वर सेट नहीं है।")
+    private val backendStatus = mutableStateOf("ऑनलाइन एजेंट सर्वर सर्वर सेट नहीं है।")
 
     private val modelPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -123,14 +123,14 @@ class MainActivity : ComponentActivity() {
                         OutlinedButton(
                             onClick = { showBackendSettings = !showBackendSettings },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (showBackendSettings) "ऑनलाइन सेटिंग बंद करें" else "OpenJarvis ऑनलाइन एजेंट जोड़ें") }
+                        ) { Text(if (showBackendSettings) "ऑनलाइन सेटिंग बंद करें" else "एजेंट सर्वर ऑनलाइन एजेंट जोड़ें") }
 
                         if (showBackendSettings) {
                             OutlinedTextField(
                                 value = backendUrl,
                                 onValueChange = { backendUrl = it },
                                 modifier = Modifier.fillMaxWidth(),
-                                label = { Text("OpenJarvis HTTPS सर्वर URL") },
+                                label = { Text("एजेंट सर्वर HTTPS सर्वर URL") },
                                 placeholder = { Text("https://your-server.example") },
                                 singleLine = true
                             )
@@ -151,16 +151,16 @@ class MainActivity : ComponentActivity() {
                                     val endpoint = backendUrl.trim()
                                     val selectedModel = backendModel.trim()
                                     lifecycleScope.launch {
-                                        backendStatus.value = "OpenJarvis सर्वर जाँचा जा रहा है…"
+                                        backendStatus.value = "एजेंट सर्वर सर्वर जाँचा जा रहा है…"
                                         try {
-                                            val client = OpenJarvisApiClient(endpoint, selectedModel)
+                                            val client = AgentServerApiClient(endpoint, selectedModel)
                                             val healthy = client.healthCheck()
                                             val availableModels = if (healthy) client.listModels() else emptyList()
                                             backendStatus.value = when {
                                                 !healthy -> "सर्वर जवाब नहीं दे रहा। URL और सर्वर चालू होने की जाँचें।"
                                                 availableModels.isNotEmpty() && backendModel !in availableModels ->
                                                     "सर्वर चालू है, लेकिन चुना मॉडल सूची में नहीं मिला: ${availableModels.joinToString()}"
-                                                else -> "OpenJarvis सर्वर जुड़ गया। मॉडल सूची: ${availableModels.joinToString().ifBlank { "उपलब्ध नहीं" }}"
+                                                else -> "एजेंट सर्वर सर्वर जुड़ गया। मॉडल सूची: ${availableModels.joinToString().ifBlank { "उपलब्ध नहीं" }}"
                                             }
                                         } catch (error: Exception) {
                                             backendStatus.value = "कनेक्शन नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}"
@@ -208,7 +208,7 @@ class MainActivity : ComponentActivity() {
                                         val reply = withContext(Dispatchers.IO) {
                                             when {
                                                 configuredBackendUrl.isNotBlank() -> try {
-                                                    OpenJarvisApiClient(configuredBackendUrl, configuredBackendModel).chat(
+                                                    AgentServerApiClient(configuredBackendUrl, configuredBackendModel).chat(
                                                         userText,
                                                         "You are BHARAT JARVIS, a concise Hindi-first personal assistant. Be accurate and ask before external actions."
                                                     )
@@ -216,7 +216,7 @@ class MainActivity : ComponentActivity() {
                                                     if (localEngine.isReady()) {
                                                         "ऑनलाइन सर्वर उपलब्ध नहीं था; ऑफलाइन मॉडल का जवाब: ${localEngine.generate(userText)}"
                                                     } else {
-                                                        "OpenJarvis कनेक्शन विफल: ${error.message ?: "अज्ञात त्रुटि"}"
+                                                        "एजेंट सर्वर कनेक्शन विफल: ${error.message ?: "अज्ञात त्रुटि"}"
                                                     }
                                                 }
                                                 localEngine.isReady() -> try {
@@ -238,7 +238,7 @@ class MainActivity : ComponentActivity() {
                         ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
 
                         Text(
-                            "ऑनलाइन OpenJarvis या स्थानीय GGUF मॉडल से जवाब मिलेगा। दोनों सेट न हों तो शुरुआती कमांड मोड चलेगा।",
+                            "ऑनलाइन एजेंट सर्वर या स्थानीय GGUF मॉडल से जवाब मिलेगा। दोनों सेट न हों तो शुरुआती कमांड मोड चलेगा।",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }

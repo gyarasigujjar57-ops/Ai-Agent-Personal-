@@ -44,7 +44,7 @@ dependencies {
     implementation("com.google.mlkit:text-recognition-devanagari:16.0.1")
 
     implementation("com.llamatik:core:2.2.2")
-    implementation("com.llamatik:sdk:2.2.2")
+    implementation("com.llamatik:sdk:2.2.2")\n    implementation(files("libs/sherpa-onnx-2.0.3.aar"))
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

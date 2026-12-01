@@ -3,6 +3,7 @@ package in.bharat.jarvis
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -17,10 +18,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.lifecycleScope
 import in.bharat.jarvis.assistant.AgentRouter
 import in.bharat.jarvis.assistant.ChatMemoryStore
 import in.bharat.jarvis.assistant.ChatMessage
 import in.bharat.jarvis.assistant.AssistantForegroundService
+import in.bharat.jarvis.assistant.LlamatikLocalEngine
+import java.io.File
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 class MainActivity : ComponentActivity() {
@@ -28,8 +35,34 @@ class MainActivity : ComponentActivity() {
         ActivityResultContracts.RequestMultiplePermissions()
     ) { }
 
+    private lateinit var localEngine: LlamatikLocalEngine
+    private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
+
+    private val modelPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            lifecycleScope.launch {
+                modelStatus.value = "मॉडल कॉपी और लोड हो रहा है। बड़ी फ़ाइल में समय लग सकता है…"
+                try {
+                    val path = withContext(Dispatchers.IO) { copyModelToAppStorage(uri) }
+                    val loaded = withContext(Dispatchers.IO) { localEngine.loadModel(path) }
+                    modelStatus.value = if (loaded) {
+                        "स्थानीय AI मॉडल तैयार है। अब चैट ऑफलाइन भी जवाब दे सकती है।"
+                    } else {
+                        "मॉडल लोड नहीं हुआ। GGUF फ़ाइल और फोन की RAM जाँचें।"
+                    }
+                } catch (error: Exception) {
+                    modelStatus.value = "मॉडल लोड करने में समस्या: ${error.message ?: "अज्ञात त्रुटि"}"
+                }
+            }
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        localEngine = LlamatikLocalEngine()
+
         val permissions = buildList {
             add(Manifest.permission.RECORD_AUDIO)
             if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -44,6 +77,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             var running by remember { mutableStateOf(false) }
             var draft by remember { mutableStateOf("") }
+            var sending by remember { mutableStateOf(false) }
             val messages = remember { mutableStateListOf<ChatMessage>().apply { addAll(memory.latest()) } }
 
             MaterialTheme {
@@ -62,7 +96,10 @@ class MainActivity : ComponentActivity() {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(if (running) "बैकग्राउंड सेवा चालू" else "बैकग्राउंड सेवा बंद", modifier = Modifier.weight(1f))
+                            Text(
+                                if (running) "बैकग्राउंड सेवा चालू" else "बैकग्राउंड सेवा बंद",
+                                modifier = Modifier.weight(1f)
+                            )
                             Button(onClick = {
                                 val intent = Intent(this@MainActivity, AssistantForegroundService::class.java)
                                 if (running) stopService(intent)
@@ -70,6 +107,12 @@ class MainActivity : ComponentActivity() {
                                 running = !running
                             }) { Text(if (running) "बंद करें" else "चालू करें") }
                         }
+
+                        OutlinedButton(
+                            onClick = { modelPicker.launch(arrayOf("*/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("फोन से GGUF AI मॉडल चुनें") }
+                        Text(modelStatus.value, style = MaterialTheme.typography.bodySmall)
 
                         LazyColumn(
                             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -96,26 +139,56 @@ class MainActivity : ComponentActivity() {
                         Button(
                             onClick = {
                                 val userText = draft.trim()
-                                if (userText.isNotEmpty()) {
+                                if (userText.isNotEmpty() && !sending) {
                                     val userId = memory.add("आप", userText)
                                     messages.add(ChatMessage(userId, "आप", userText, System.currentTimeMillis()))
-                                    val reply = router.respond(userText)
-                                    val replyId = memory.add(reply.persona, reply.text)
-                                    messages.add(ChatMessage(replyId, reply.persona, reply.text, System.currentTimeMillis()))
                                     draft = ""
+                                    sending = true
+                                    lifecycleScope.launch {
+                                        val reply = withContext(Dispatchers.IO) {
+                                            if (localEngine.isReady()) {
+                                                try {
+                                                    localEngine.generate(userText)
+                                                } catch (error: Exception) {
+                                                    "स्थानीय AI में त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"
+                                                }
+                                            } else {
+                                                router.respond(userText).text
+                                            }
+                                        }
+                                        val replyId = memory.add("JARVIS", reply)
+                                        messages.add(ChatMessage(replyId, "JARVIS", reply, System.currentTimeMillis()))
+                                        sending = false
+                                    }
                                 }
                             },
                             modifier = Modifier.fillMaxWidth(),
-                            enabled = draft.isNotBlank()
-                        ) { Text("भेजें") }
+                            enabled = draft.isNotBlank() && !sending
+                        ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
 
                         Text(
-                            "अभी यह शुरुआती ऑफलाइन चैट और स्थानीय इतिहास है; इसमें ऑनलाइन AI या Wake Word अभी सक्रिय नहीं है।",
+                            "ऑफलाइन AI के लिए अपना compatible GGUF मॉडल चुनें। बिना मॉडल के केवल शुरुआती कमांड मोड चलता है।",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
             }
         }
+    }
+
+    private fun copyModelToAppStorage(uri: Uri): String {
+        val modelsDir = File(filesDir, "models").apply { mkdirs() }
+        val modelFile = File(modelsDir, "jarvis-local-model.gguf")
+        val input = contentResolver.openInputStream(uri)
+            ?: error("चुनी गई फ़ाइल पढ़ी नहीं जा सकी।")
+        input.use { source ->
+            modelFile.outputStream().use { target -> source.copyTo(target) }
+        }
+        return modelFile.absolutePath
+    }
+
+    override fun onDestroy() {
+        if (::localEngine.isInitialized) localEngine.close()
+        super.onDestroy()
     }
 }

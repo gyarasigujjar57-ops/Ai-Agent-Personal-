@@ -48,6 +48,41 @@ class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarv
         return result.reversed()
     }
 
+
+    /** Lightweight on-device keyword retrieval over saved conversations. */
+    fun search(query: String, limit: Int = 8): List<ChatMessage> {
+        val terms = query.lowercase()
+            .split(Regex("[^\\p{L}\\p{N}]+"))
+            .filter { it.length >= 3 }
+            .distinct()
+            .take(6)
+        if (terms.isEmpty()) return emptyList()
+
+        val selection = terms.joinToString(" OR ") { "LOWER(body) LIKE ?" }
+        val args = terms.map { "%$it%" }.toTypedArray()
+        val result = mutableListOf<ChatMessage>()
+        readableDatabase.query(
+            "messages",
+            arrayOf("id", "speaker", "body", "created_at"),
+            selection,
+            args,
+            null,
+            null,
+            "id DESC",
+            limit.toString()
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                result += ChatMessage(
+                    cursor.getLong(0),
+                    cursor.getString(1),
+                    cursor.getString(2),
+                    cursor.getLong(3)
+                )
+            }
+        }
+        return result.reversed()
+    }
+
     fun clearAll() {
         writableDatabase.delete("messages", null, null)
     }

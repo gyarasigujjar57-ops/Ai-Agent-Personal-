@@ -41,7 +41,9 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
 
     // On-device LLM engine (GGUF / llama.cpp).
-    implementation("com.llamatik:sdk-android:2.2.2")
+    implementation("com.llamatik:core:2.2.2")
+    implementation("com.llamatik:sdk:2.2.2")
+    implementation("com.llamatik:sdk-agent:2.2.2")
 
     // LiveKit Android transport SDK. Agent runtime remains a separately hosted service.
     implementation("io.livekit:livekit-android:2.31.0")

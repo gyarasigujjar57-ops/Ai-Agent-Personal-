@@ -1,4 +1,4 @@
-package in.bharat.jarvis.assistant
+package bharat.jarvis.assistant
 
 import android.content.ContentValues
 import android.content.Context

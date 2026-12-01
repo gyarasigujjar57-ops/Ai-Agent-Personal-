@@ -148,10 +148,12 @@ class MainActivity : ComponentActivity() {
                                         .putString("openjarvis_url", backendUrl.trim())
                                         .putString("openjarvis_model", backendModel.trim())
                                         .apply()
+                                    val endpoint = backendUrl.trim()
+                                    val selectedModel = backendModel.trim()
                                     lifecycleScope.launch {
                                         backendStatus.value = "OpenJarvis सर्वर जाँचा जा रहा है…"
                                         try {
-                                            val client = OpenJarvisApiClient(backendUrl, backendModel)
+                                            val client = OpenJarvisApiClient(endpoint, selectedModel)
                                             val healthy = client.healthCheck()
                                             val availableModels = if (healthy) client.listModels() else emptyList()
                                             backendStatus.value = when {
@@ -200,11 +202,13 @@ class MainActivity : ComponentActivity() {
                                     messages.add(ChatMessage(userId, "आप", userText, System.currentTimeMillis()))
                                     draft = ""
                                     sending = true
+                                    val configuredBackendUrl = backendUrl.trim()
+                                    val configuredBackendModel = backendModel.trim()
                                     lifecycleScope.launch {
                                         val reply = withContext(Dispatchers.IO) {
                                             when {
-                                                backendUrl.isNotBlank() -> try {
-                                                    OpenJarvisApiClient(backendUrl, backendModel).chat(
+                                                configuredBackendUrl.isNotBlank() -> try {
+                                                    OpenJarvisApiClient(configuredBackendUrl, configuredBackendModel).chat(
                                                         userText,
                                                         "You are BHARAT JARVIS, a concise Hindi-first personal assistant. Be accurate and ask before external actions."
                                                     )

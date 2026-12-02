@@ -151,6 +151,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val memory = ChatMemoryStore(this)
+        memory.markInterruptedAgentTasks()
         val router = AgentRouter()
         val deviceCommands = DeviceCommandHandler(this)
         val savedModelPath = preferences.getString("local_model_path", null)

@@ -45,6 +45,9 @@ dependencies {
 
     implementation("com.llamatik:core:2.2.2")
     implementation("com.llamatik:sdk:2.2.2")
+    // Reused by the MIT-licensed upstream offline voice-model downloader.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("org.apache.commons:commons-compress:1.27.1")
     implementation(files("libs/sherpa-onnx-2.0.3.aar"))
 
     testImplementation("junit:junit:4.13.2")

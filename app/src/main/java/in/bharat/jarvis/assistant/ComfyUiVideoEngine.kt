@@ -23,9 +23,18 @@ class ComfyUiVideoEngine(
         workflowJson: String,
         timeoutMs: Long = 30L * 60L * 1000L
     ): File {
-        require(serverBaseUrl.startsWith("https://") || serverBaseUrl.startsWith("http://127.0.0.1") ||
-            serverBaseUrl.startsWith("http://10.0.2.2")) {
-            "ComfyUI server URL HTTPS होना चाहिए (या local development address)।"
+        val serverUri = try { java.net.URI(serverBaseUrl.trim()) } catch (_: Exception) {
+            throw IllegalArgumentException("ComfyUI server URL सही नहीं है।")
+        }
+        require(serverUri.isAbsolute && !serverUri.host.isNullOrBlank() &&
+            serverUri.userInfo == null && serverUri.query == null && serverUri.fragment == null) {
+            "ComfyUI URL में सही host होना चाहिए; username, password, query या fragment न रखें।"
+        }
+        require(serverUri.scheme.equals("https", ignoreCase = true) ||
+            (serverUri.scheme.equals("http", ignoreCase = true) &&
+                (serverUri.host == "127.0.0.1" || serverUri.host.equals("localhost", true) ||
+                    serverUri.host == "10.0.2.2"))) {
+            "दूरस्थ ComfyUI server के लिए HTTPS आवश्यक है। HTTP केवल local development पर स्वीकार है।"
         }
         val workflow = JSONObject(workflowJson)
         val promptId = withContext(Dispatchers.IO) {

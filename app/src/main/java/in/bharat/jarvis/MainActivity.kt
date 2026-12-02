@@ -500,18 +500,20 @@ class MainActivity : ComponentActivity() {
                                             // Run explicit device shortcuts before model inference.
                                             val deviceAction = deviceCommands.execute(userText)
                                             val localReply = if (deviceAction == null && localEngine.isReady()) {
-                                                try { localEngine.generate(assistantPrompt) }
-                                                catch (error: Exception) { null }
+                                                try {
+                                                    AgentOrchestrator { prompt, system ->
+                                                        localEngine.generate(system + "\n" + prompt)
+                                                    }.run(userText, recentContext, assistantPersona, parallelWorkers = false).displayText()
+                                                } catch (error: Exception) { null }
                                             } else null
 
                                             when {
                                                 deviceAction != null -> deviceAction
                                                 !localReply.isNullOrBlank() -> localReply
                                                 allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
-                                                    AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(
-                                                        userText,
-                                                        assistantPersona.let { if (it == "MAYA") "You are MAYA, the Hindi-first assistant persona in BHARAT JARVIS. Be calm and accurate. Never claim an action was completed unless a connected tool confirms it. Ask before external actions." else "You are JARVIS, the Hindi-first assistant persona in BHARAT JARVIS. Be calm and accurate. Never claim an action was completed unless a connected tool confirms it. Ask before external actions." }
-                                                    )
+                                                    AgentOrchestrator { prompt, system ->
+                                                        AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(prompt, system)
+                                                    }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
                                                 } catch (error: Exception) {
                                                     "ऑफलाइन मॉडल और ऑनलाइन सर्वर दोनों उपलब्ध नहीं हैं। ऑनलाइन त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"
                                                 }

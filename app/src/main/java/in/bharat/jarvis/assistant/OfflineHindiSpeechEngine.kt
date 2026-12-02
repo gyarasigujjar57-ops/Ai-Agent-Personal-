@@ -77,7 +77,7 @@ class OfflineHindiSpeechEngine(private val context: Context) {
      * Records until the user pauses, then transcribes locally.
      * Stops after 1.3s of silence, with an 8s wait-for-speech timeout and a 60s safety cap.
      */
-    fun recordAndTranscribe(): String {
+    fun recordAndTranscribe(shouldContinue: () -> Boolean = { true }): String {
         check(isModelReady()) { "पहले Hindi offline speech model डाउनलोड करें।" }
         val sampleRate = 16000
         val minimumBuffer = AudioRecord.getMinBufferSize(
@@ -108,7 +108,7 @@ class OfflineHindiSpeechEngine(private val context: Context) {
         val startedAtMs = System.nanoTime() / 1_000_000L
         try {
             audio.startRecording()
-            while (offset < maxSamples) {
+            while (offset < maxSamples && shouldContinue()) {
                 val count = audio.read(frame, 0, frame.size)
                 if (count < 0) break
                 if (count == 0) continue
@@ -141,6 +141,7 @@ class OfflineHindiSpeechEngine(private val context: Context) {
             try { audio.stop() } catch (_: Exception) { }
             audio.release()
         }
+        check(shouldContinue()) { "Voice capture रोक दी गई।" }
         check(speechDetected && speechSamples >= sampleRate / 4) {
             "आवाज़ नहीं मिली। “Hey Jarvis” बोलकर आदेश साफ़ बोलें।"
         }

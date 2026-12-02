@@ -432,9 +432,10 @@ class VoiceInput(private val context: Context, private val onWake: () -> Unit) {
                         wakeStream = null
                         streamPhrase = phrase
                     }
-                    val stream = wakeStream ?: kws.createStream(
-                        if (phrase.isEmpty()) "" else WakePhrase.keyword(context, phrase)
-                    ).also { wakeStream = it }
+                    // The configured keyword file already contains the supported wake phrases.
+                    // An empty per-stream keyword string uses that file; dynamic phrase tokenization
+                    // is intentionally not referenced because no WakePhrase helper is bundled.
+                    val stream = wakeStream ?: kws.createStream("").also { wakeStream = it }
                     stream.acceptWaveform(samples, SAMPLE_RATE)
                     while (kws.isReady(stream)) {
                         kws.decode(stream)

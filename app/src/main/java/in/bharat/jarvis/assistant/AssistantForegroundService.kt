@@ -15,14 +15,12 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.bharat.jarvis.MainActivity
-import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import com.bharat.jarvis.assistant.voice.ModelDownloader
 import com.bharat.jarvis.assistant.voice.VoiceInput
 import com.bharat.jarvis.assistant.voice.WakeModel
 
 /**
- * Visible, user-started microphone service. Uses the MIT-licensed upstream sherpa-onnx voice
- * pipeline for wake-word detection, gain control and robust microphone recovery.
+ * Visible, user-started microphone service. Wake-word listening remains opt-in and stoppable.
  */
 class AssistantForegroundService : Service() {
     private val main = Handler(Looper.getMainLooper())
@@ -110,14 +108,14 @@ class AssistantForegroundService : Service() {
 
     private fun onWakeWord() {
         if (!started) return
-        voiceInput.stop() // release the wake listener microphone before the one-shot Hindi ASR capture
+        voiceInput.stop()
         val hindiAsr = OfflineHindiSpeechEngine(this)
         if (hindiAsr.isModelReady()) {
             openAssistant(ACTION_OFFLINE_LISTEN)
-            updateNotification("अब 8 सेकंड तक अपना आदेश बोलें…")
+            updateNotification("अपना आदेश बोलें; चुप होने पर अपने आप समझेगा (अधिकतम 60 सेकंड)।")
             Thread({
                 try {
-                    val command = hindiAsr.recordAndTranscribe(8)
+                    val command = hindiAsr.recordAndTranscribe()
                     main.post {
                         if (!started) return@post
                         if (command.isNotBlank()) {

@@ -115,7 +115,7 @@ class AssistantForegroundService : Service() {
             updateNotification("अपना आदेश बोलें; चुप होने पर अपने आप समझेगा (अधिकतम 60 सेकंड)।")
             Thread({
                 try {
-                    val command = hindiAsr.recordAndTranscribe()
+                    val command = hindiAsr.recordAndTranscribe { started }
                     main.post {
                         if (!started) return@post
                         if (command.isNotBlank()) {

@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("ऑफलाइन पहले", style = MaterialTheme.typography.titleSmall)
-                                Text("इंटरनेट तभी इस्तेमाल होगा जब आप अनुमति देंगे।", style = MaterialTheme.typography.bodySmall)
+                                Text("इंटरनेट तभी इस्तेमाल होगा जब आप अनुमति देंगे। बाहरी सर्वर का अपना शुल्क हो सकता है; यह ऐप उसे मुफ्त होने की गारंटी नहीं देता।", style = MaterialTheme.typography.bodySmall)
                             }
                             Switch(
                                 checked = allowOnlineFallback,
@@ -304,6 +304,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Text("AI वीडियो — ComfyUI server", style = MaterialTheme.typography.titleSmall)
+                        Text("वीडियो आपके चुने हुए बाहरी server/GPU पर बनेगा। उसकी बिजली, hosting या GPU लागत मुफ्त होना जरूरी नहीं है। ₹0 की गारंटी के लिए केवल अपना verified free/local server इस्तेमाल करें।", style = MaterialTheme.typography.bodySmall)
                         OutlinedTextField(
                             value = videoServerUrl.value,
                             onValueChange = { videoServerUrl.value = it },

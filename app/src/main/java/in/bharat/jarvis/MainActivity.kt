@@ -662,42 +662,62 @@ class MainActivity : ComponentActivity() {
                                                 val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\n") { it.speaker + ": " + it.text }
                                                 val deviceAction = deviceCommands.execute(userText)
                                                 val useWorkerTeam = TaskComplexityRouter.requiresTeam(userText)
-                                                val localReply = if (deviceAction == null && localEngine.isReady()) {
-                                                    if (useWorkerTeam) {
-                                                        AgentOrchestrator { prompt, system ->
-                                                            localEngine.generate(system + "\n" + prompt)
-                                                        }.run(userText, recentContext, assistantPersona, parallelWorkers = false).displayText()
-                                                    } else {
-                                                        localEngine.generate(
-                                                            "You are BHARAT JARVIS. Answer accurately and practically in the user's language. " +
-                                                                "Assistant persona: " + assistantPersona +
-                                                                "\nRecent conversation context:\n" + recentContext +
-                                                                "\nUser request:\n" + userText
-                                                        )
-                                                    }
-                                                } else null
-
-                                                when {
-                                                    deviceAction != null -> deviceAction to false
-                                                    !localReply.isNullOrBlank() -> localReply to false
-                                                    allowOnlineFallback && configuredBackendUrl.isNotBlank() -> {
+                                                val onlineConfigured = allowOnlineFallback && configuredBackendUrl.isNotBlank()
+                                                val preferOnline = onlineConfigured &&
+                                                    (ConversationStyle.needsOnline(userText) || useWorkerTeam)
+                                                val onlineReply = if (deviceAction == null && preferOnline) {
+                                                    try {
                                                         val client = AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken)
-                                                        val onlineReply = if (useWorkerTeam) {
+                                                        if (useWorkerTeam) {
                                                             AgentOrchestrator { prompt, system ->
                                                                 client.chat(prompt, system)
                                                             }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
                                                         } else {
                                                             client.chat(
                                                                 userText + "\n\nRecent conversation context:\n" + recentContext,
-                                                                "You are BHARAT JARVIS. Answer accurately and practically in the user's language. Assistant persona: " + assistantPersona
+                                                                ConversationStyle.systemPrompt(assistantPersona)
                                                             )
                                                         }
-                                                        onlineReply to false
+                                                    } catch (_: Exception) {
+                                                        null
+                                                    }
+                                                } else null
+
+                                                val localReply = if (deviceAction == null &&
+                                                    onlineReply.isNullOrBlank() && localEngine.isReady()) {
+                                                    if (useWorkerTeam) {
+                                                        AgentOrchestrator { prompt, system ->
+                                                            localEngine.generate(system + "\n" + prompt)
+                                                        }.run(userText, recentContext, assistantPersona, parallelWorkers = false).displayText()
+                                                    } else {
+                                                        localEngine.generate(
+                                                            ConversationStyle.localPrompt(userText, recentContext, assistantPersona)
+                                                        )
+                                                    }
+                                                } else null
+
+                                                when {
+                                                    deviceAction != null -> deviceAction to false
+                                                    !onlineReply.isNullOrBlank() -> onlineReply to false
+                                                    !localReply.isNullOrBlank() -> localReply to false
+                                                    onlineConfigured -> {
+                                                        val client = AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken)
+                                                        val fallback = if (useWorkerTeam) {
+                                                            AgentOrchestrator { prompt, system ->
+                                                                client.chat(prompt, system)
+                                                            }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
+                                                        } else {
+                                                            client.chat(
+                                                                userText + "\n\nRecent conversation context:\n" + recentContext,
+                                                                ConversationStyle.systemPrompt(assistantPersona)
+                                                            )
+                                                        }
+                                                        fallback to false
                                                     }
                                                     !localEngine.isReady() && allowOnlineFallback && configuredBackendUrl.isBlank() ->
-                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन fallback के लिए सर्वर URL भी नहीं दिया गया। इसलिए AI काम पूरा नहीं हुआ। यह ऐप कोई paid API अपने-आप इस्तेमाल नहीं करेगा।" to true
+                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन fallback के लिए सर्वर URL भी नहीं दिया गया। कोई paid API अपने-आप इस्तेमाल नहीं होगी।" to true
                                                     !allowOnlineFallback && !localEngine.isReady() ->
-                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन अनुमति बंद है। इसलिए यह काम पूरा नहीं हुआ। GGUF मॉडल चुनें या किसी अपने/मुफ्त सर्वर को स्पष्ट रूप से configure करें।" to true
+                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन अनुमति बंद है। GGUF मॉडल चुनें या अपना मुफ्त/स्थानीय सर्वर configure करें।" to true
                                                     else -> router.respond(userText).text to false
                                                 }
                                             }

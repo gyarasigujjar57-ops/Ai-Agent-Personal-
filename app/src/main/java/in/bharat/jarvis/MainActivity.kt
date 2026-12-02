@@ -496,6 +496,12 @@ class MainActivity : ComponentActivity() {
                                                             "समय: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(task.updatedAt)),
                                                             style = MaterialTheme.typography.labelSmall
                                                         )
+                                                        if (task.status == "failed" || task.status == "cancelled") {
+                                                            TextButton(onClick = {
+                                                                draft = task.request
+                                                                showTaskHistoryDialog = false
+                                                            }) { Text("इस काम को फिर से चलाएँ") }
+                                                        }
                                                     }
                                                 }
                                             }
@@ -815,6 +821,8 @@ class MainActivity : ComponentActivity() {
                                             }
                                         } catch (cancelled: CancellationException) {
                                             memory.cancelAgentTask(taskId)
+                                            recentTasks.clear()
+                                            recentTasks.addAll(memory.recentAgentTasks(8))
                                             sending = false
                                             activeTaskJob = null
                                             return@launch

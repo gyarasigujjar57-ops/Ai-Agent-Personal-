@@ -193,6 +193,8 @@ class MainActivity : ComponentActivity() {
             var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", false)) }
             var showBackendSettings by remember { mutableStateOf(false) }
             var showClearHistoryDialog by remember { mutableStateOf(false) }
+            var showTaskHistoryDialog by remember { mutableStateOf(false) }
+            val taskHistory = remember { mutableStateListOf<com.bharat.jarvis.assistant.AgentTaskRecord>() }
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
             var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
             var backendToken by remember { mutableStateOf("") }
@@ -289,6 +291,56 @@ class MainActivity : ComponentActivity() {
                             onClick = { showClearHistoryDialog = true },
                             modifier = Modifier.fillMaxWidth()
                         ) { Text("स्थानीय चैट इतिहास मिटाएँ") }
+                        OutlinedButton(
+                            onClick = {
+                                taskHistory.clear()
+                                taskHistory.addAll(memory.recentAgentTasks(50))
+                                showTaskHistoryDialog = true
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("BOSS के पुराने काम देखें") }
+
+                        if (showTaskHistoryDialog) {
+                            AlertDialog(
+                                onDismissRequest = { showTaskHistoryDialog = false },
+                                title = { Text("BOSS — काम का इतिहास") },
+                                text = {
+                                    if (taskHistory.isEmpty()) {
+                                        Text("अभी तक कोई Agent Task सेव नहीं है।")
+                                    } else {
+                                        LazyColumn(
+                                            modifier = Modifier.heightIn(max = 420.dp),
+                                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                                        ) {
+                                            items(taskHistory, key = { it.id }) { task ->
+                                                Card(modifier = Modifier.fillMaxWidth()) {
+                                                    Column(Modifier.padding(10.dp)) {
+                                                        Text(task.request, style = MaterialTheme.typography.titleSmall)
+                                                        Text("स्थिति: " + when (task.status) {
+                                                            "completed" -> "पूरा"
+                                                            "running" -> "चल रहा है"
+                                                            "failed" -> "असफल"
+                                                            else -> task.status
+                                                        })
+                                                        if (task.result.isNotBlank()) {
+                                                            Text(task.result, style = MaterialTheme.typography.bodySmall)
+                                                        }
+                                                        Text(
+                                                            "समय: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(task.updatedAt)),
+                                                            style = MaterialTheme.typography.labelSmall
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                },
+                                confirmButton = {
+                                    TextButton(onClick = { showTaskHistoryDialog = false }) { Text("बंद करें") }
+                                }
+                            )
+                        }
+
                         if (showClearHistoryDialog) {
                             AlertDialog(
                                 onDismissRequest = { showClearHistoryDialog = false },

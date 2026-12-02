@@ -31,7 +31,6 @@ import com.bharat.jarvis.assistant.ChatMessage
 import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
-import com.bharat.jarvis.assistant.GeminiApiClient
 import com.bharat.jarvis.assistant.DocumentOcr
 import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import java.io.File
@@ -196,8 +195,6 @@ class MainActivity : ComponentActivity() {
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
             var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
             var backendToken by remember { mutableStateOf("") }
-            var geminiApiKey by remember { mutableStateOf("") }
-            var geminiModel by remember { mutableStateOf("gemini-2.5-flash") }
             var allowOnlineFallback by remember {
                 mutableStateOf(preferences.getBoolean("allow_online_fallback", false))
             }
@@ -312,43 +309,9 @@ class MainActivity : ComponentActivity() {
                         OutlinedButton(
                             onClick = { showBackendSettings = !showBackendSettings },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (showBackendSettings) "ऑनलाइन सेटिंग बंद करें" else "Gemini / एजेंट सर्वर जोड़ें") }
+                        ) { Text(if (showBackendSettings) "ऑनलाइन सेटिंग बंद करें" else "एजेंट सर्वर जोड़ें") }
 
                         if (showBackendSettings) {
-                            Text("Google Gemini", style = MaterialTheme.typography.titleMedium)
-                            OutlinedTextField(
-                                value = geminiApiKey,
-                                onValueChange = { geminiApiKey = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Gemini API key") },
-                                placeholder = { Text("Google AI Studio key यहाँ डालें") },
-                                singleLine = true
-                            )
-                            OutlinedTextField(
-                                value = geminiModel,
-                                onValueChange = { geminiModel = it },
-                                modifier = Modifier.fillMaxWidth(),
-                                label = { Text("Gemini model") },
-                                singleLine = true
-                            )
-                            Button(
-                                onClick = {
-                                    lifecycleScope.launch {
-                                        backendStatus.value = "Gemini कनेक्शन जाँचा जा रहा है…"
-                                        try {
-                                            val client = GeminiApiClient(geminiApiKey.trim(), geminiModel.trim())
-                                            val result = withContext(Dispatchers.IO) { client.chat("केवल 'Gemini connection OK' लिखें।") }
-                                            backendStatus.value = if (result.isNotBlank()) "Gemini API जुड़ गई। मॉडल: ${geminiModel.trim()}" else "Gemini ने खाली जवाब दिया।"
-                                        } catch (error: Exception) {
-                                            backendStatus.value = "Gemini कनेक्शन नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}"
-                                        }
-                                    }
-                                },
-                                modifier = Modifier.fillMaxWidth(),
-                                enabled = geminiApiKey.isNotBlank() && geminiModel.isNotBlank()
-                            ) { Text("Gemini कनेक्शन जाँचें") }
-                            Text("API key इस सत्र में ही रहेगी; ऐप बंद होने पर दोबारा डालनी होगी। इसे APK या GitHub में सेव नहीं किया जाता।", style = MaterialTheme.typography.bodySmall)
-                            Divider()
                             Text("वैकल्पिक OpenAI-compatible एजेंट सर्वर", style = MaterialTheme.typography.titleSmall)
 
                             OutlinedTextField(
@@ -544,14 +507,6 @@ class MainActivity : ComponentActivity() {
                                             when {
                                                 deviceAction != null -> deviceAction
                                                 !localReply.isNullOrBlank() -> localReply
-                                                allowOnlineFallback && geminiApiKey.isNotBlank() -> try {
-                                                    GeminiApiClient(geminiApiKey.trim(), geminiModel.trim()).chat(
-                                                        userText,
-                                                        if (assistantPersona == "MAYA") "तुम MAYA हो, BHARAT JARVIS की हिंदी-प्रथम सहायक। सटीक और शांत उत्तर दो। कोई कार्रवाई पूरी होने का दावा तब तक मत करो जब तक टूल पुष्टि न करे। बाहरी कार्रवाई से पहले पूछो।" else "तुम JARVIS हो, BHARAT JARVIS के हिंदी-प्रथम Personal AI Agent। सटीक और शांत उत्तर दो। कोई कार्रवाई पूरी होने का दावा तब तक मत करो जब तक टूल पुष्टि न करे। बाहरी कार्रवाई से पहले पूछो।"
-                                                    )
-                                                } catch (error: Exception) {
-                                                    "Gemini API से जवाब नहीं मिला: ${error.message ?: "अज्ञात त्रुटि"}"
-                                                }
                                                 allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
                                                     AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(
                                                         userText,

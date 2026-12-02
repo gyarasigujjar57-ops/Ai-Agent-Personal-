@@ -24,6 +24,6 @@ object TaskComplexityRouter {
     fun requiresTeam(request: String): Boolean {
         val normalized = request.trim().lowercase()
         if (normalized.isBlank()) return false
-        return normalized.length >= 700 || taskMarkers.any(normalized::contains)
+        return normalized.length >= 700 || taskMarkers.any { marker -> normalized.contains(marker) }
     }
 }

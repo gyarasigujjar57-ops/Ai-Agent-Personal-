@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
     private var pendingExportText: String = ""
     private val voiceDraft = mutableStateOf("")
     private val incomingShare = mutableStateOf("")
+    private var launchWakeCapture: (() -> Unit)? = null
+    private lateinit var deviceCommands: DeviceCommandHandler
     private val ocrDraft = mutableStateOf("")
     private val ocrStatus = mutableStateOf("दस्तावेज़ OCR अभी इस्तेमाल नहीं हुआ है।")
     private val modelStatus = mutableStateOf("अभी कोई स्थानीय AI मॉडल लोड नहीं है।")
@@ -155,7 +157,7 @@ class MainActivity : ComponentActivity() {
         val memory = ChatMemoryStore(this)
         memory.markInterruptedAgentTasks()
         val router = AgentRouter()
-        val deviceCommands = DeviceCommandHandler(this)
+        deviceCommands = DeviceCommandHandler(this)
         val savedModelPath = preferences.getString("local_model_path", null)
         if (!savedModelPath.isNullOrBlank() && File(savedModelPath).exists()) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -214,7 +216,31 @@ class MainActivity : ComponentActivity() {
         val speechInput = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (result.resultCode == RESULT_OK) {
                 val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-                if (spoken.isNotBlank()) voiceDraft.value = spoken
+                if (spoken.isNotBlank()) {
+                    lifecycleScope.launch {
+                        val deviceReply = withContext(Dispatchers.IO) { deviceCommands.execute(spoken) }
+                        if (deviceReply != null) {
+                            speechOutput?.speak(deviceReply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-wake-action")
+                        } else {
+                            voiceDraft.value = spoken
+                        }
+                    }
+                }
+            }
+        }
+        launchWakeCapture = {
+            val wakeIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, "hi-IN")
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PROMPT, "BHARAT JARVIS सुन रहा है — अपना आदेश बोलें")
+                putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            }
+            try {
+                speechInput.launch(wakeIntent)
+            } catch (_: ActivityNotFoundException) {
+                backendStatus.value = "इस फोन में Speech Recognition सेवा उपलब्ध नहीं है।"
             }
         }
 
@@ -746,13 +772,20 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+        if (intent?.action == AssistantForegroundService.ACTION_WAKE) {
+            window.decorView.post { launchWakeCapture?.invoke() }
+        }
     }
 
 
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
-        incomingShare.value = sharedTextFrom(newIntent).orEmpty()
+        if (newIntent.action == AssistantForegroundService.ACTION_WAKE) {
+            window.decorView.post { launchWakeCapture?.invoke() }
+        } else {
+            incomingShare.value = sharedTextFrom(newIntent).orEmpty()
+        }
     }
 
     private fun sharedTextFrom(source: Intent?): String? {

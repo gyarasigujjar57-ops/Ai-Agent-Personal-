@@ -217,25 +217,31 @@ class MainActivity : ComponentActivity() {
         }
 
         val speechInput = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+            if (result.resultCode != RESULT_OK) wakeCapturePending = false
             if (result.resultCode == RESULT_OK) {
                 val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
                 if (spoken.isNotBlank()) {
-                    if (wakeCapturePending) {
-                        wakeCapturePending = false
-                        speakNextReply = true
-                        voiceAutoSubmit.value = true
-                    }
+                    val fromWakeWord = wakeCapturePending
+                    wakeCapturePending = false
                     lifecycleScope.launch {
                         val deviceReply = withContext(Dispatchers.IO) { deviceCommands.execute(spoken) }
                         if (deviceReply != null) {
+                            speakNextReply = false
+                            voiceAutoSubmit.value = false
                             speechOutput?.speak(deviceReply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-wake-action")
                         } else {
                             voiceDraft.value = spoken
+                            if (fromWakeWord) {
+                                speakNextReply = true
+                                voiceAutoSubmit.value = true
+                            }
                         }
                         if (preferences.getBoolean("wake_enabled", false)) {
                             startService(Intent(this@MainActivity, AssistantForegroundService::class.java).setAction(AssistantForegroundService.ACTION_RESUME))
                         }
                     }
+                } else {
+                    wakeCapturePending = false
                 }
             }
         }
@@ -690,8 +696,7 @@ class MainActivity : ComponentActivity() {
                             minLines = 1,
                             maxLines = 4
                         )
-                        Button(
-                            val sendMessage: () -> Unit = {
+                        val sendMessage: () -> Unit = {
                                 val userText = draft.trim()
                                 if (userText.isNotEmpty() && !sending) {
                                     val userId = memory.add("आप", userText)

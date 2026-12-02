@@ -837,7 +837,7 @@ class MainActivity : ComponentActivity() {
         voiceDraft.value = command
         voiceAutoSubmit.value = true
         // The user explicitly enabled wake listening; resume the visible service after capture.
-        if (getSharedPreferences("bharat_jarvis", MODE_PRIVATE).getBoolean("wake_enabled", false)) {
+        if (getSharedPreferences("jarvis_connections", MODE_PRIVATE).getBoolean("wake_enabled", false)) {
             startService(
                 Intent(this, AssistantForegroundService::class.java)
                     .setAction(AssistantForegroundService.ACTION_RESUME)

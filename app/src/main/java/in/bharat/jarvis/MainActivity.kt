@@ -267,13 +267,13 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            var running by remember { mutableStateOf(false) }
+            var running by remember { mutableStateOf(preferences.getBoolean("wake_enabled", false)) }
             var overlayRunning by remember { mutableStateOf(false) }
             var assistantPersona by remember { mutableStateOf(preferences.getString("assistant_persona", "JARVIS") ?: "JARVIS") }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
             var activeTaskJob by remember { mutableStateOf<Job?>(null) }
-            var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", false)) }
+            var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", true)) }
             var showBackendSettings by remember { mutableStateOf(false) }
             var showClearHistoryDialog by remember { mutableStateOf(false) }
             var showTaskHistoryDialog by remember { mutableStateOf(false) }
@@ -302,41 +302,39 @@ class MainActivity : ComponentActivity() {
                         modifier = Modifier.fillMaxSize().padding(padding).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (running) "बैकग्राउंड स्थिति सूचना चालू" else "बैकग्राउंड स्थिति सूचना बंद",
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(onClick = {
+                        Button(
+                            onClick = {
+                                if (!running && ContextCompat.checkSelfPermission(this@MainActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                                    permissionLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
+                                    backendStatus.value = "माइक्रोफोन अनुमति दें, फिर JARVIS चालू करें।"
+                                    return@Button
+                                }
                                 val intent = Intent(this@MainActivity, AssistantForegroundService::class.java)
                                 if (running) {
                                     stopService(intent)
                                     preferences.edit().putBoolean("wake_enabled", false).apply()
+                                    running = false
+                                    backendStatus.value = "JARVIS सुनना बंद है।"
                                 } else {
-                                    ContextCompat.startForegroundService(this@MainActivity, intent)
-                                    preferences.edit().putBoolean("wake_enabled", true).apply()
-                                }
-                                running = !running
-                            }) { Text(if (running) "सूचना बंद करें" else "सूचना चालू करें") }
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this@MainActivity)) {
-                                    val permissionIntent = Intent(
-                                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                                        Uri.parse("package:$packageName")
-                                    )
-                                    startActivity(permissionIntent)
-                                    backendStatus.value = "Android Settings में BHARAT JARVIS को Display over other apps अनुमति दें, फिर यह बटन दोबारा दबाएँ।"
-                                } else {
-                                    val overlayIntent = Intent(this@MainActivity, com.bharat.jarvis.assistant.FloatingOverlayService::class.java)
-                                    if (overlayRunning) stopService(overlayIntent) else startService(overlayIntent)
-                                    overlayRunning = !overlayRunning
+                                    try {
+                                        ContextCompat.startForegroundService(this@MainActivity, intent)
+                                        preferences.edit().putBoolean("wake_enabled", true).apply()
+                                        running = true
+                                        backendStatus.value = "JARVIS voice engine शुरू हो रहा है। तैयार होने पर notification में “सुन रहा है” दिखेगा।"
+                                    } catch (error: Exception) {
+                                        running = false
+                                        backendStatus.value = "Voice engine शुरू नहीं हुआ: " + (error.message ?: "त्रुटि")
+                                    }
                                 }
                             },
-                            modifier = Modifier.fillMaxWidth()
-                        ) { Text(if (overlayRunning) "फ्लोटिंग JARVIS बंद करें" else "फ्लोटिंग JARVIS चालू करें") }
+                            modifier = Modifier.fillMaxWidth().height(58.dp)
+                        ) { Text(if (running) "JARVIS बंद करें" else "JARVIS चालू करें") }
+                        Text(
+                            if (running) "Voice assistant चालू करने का अनुरोध भेजा गया है। Notification में listening status देखें।"
+                            else "बटन दबाकर microphone listening शुरू करें। “Hey Jarvis” बोलकर आदेश दें.",
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(backendStatus.value, style = MaterialTheme.typography.bodySmall)
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Assistant mode", modifier = Modifier.weight(1f))

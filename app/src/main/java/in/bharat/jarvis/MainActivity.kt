@@ -41,7 +41,9 @@ import com.bharat.jarvis.assistant.DocumentOcr
 import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import java.io.File
 import java.util.Locale
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -270,6 +272,7 @@ class MainActivity : ComponentActivity() {
             var assistantPersona by remember { mutableStateOf(preferences.getString("assistant_persona", "JARVIS") ?: "JARVIS") }
             var draft by remember { mutableStateOf("") }
             var sending by remember { mutableStateOf(false) }
+            var activeTaskJob by remember { mutableStateOf<Job?>(null) }
             var speakReplies by remember { mutableStateOf(preferences.getBoolean("speak_replies", false)) }
             var showBackendSettings by remember { mutableStateOf(false) }
             var showClearHistoryDialog by remember { mutableStateOf(false) }
@@ -707,7 +710,7 @@ class MainActivity : ComponentActivity() {
                                     val taskId = memory.startAgentTask(userText)
                                     val configuredBackendUrl = backendUrl.trim()
                                     val configuredBackendModel = backendModel.trim()
-                                    lifecycleScope.launch {
+                                    activeTaskJob = lifecycleScope.launch {
                                         val result = try {
                                             withContext(Dispatchers.IO) {
                                                 val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\n") { it.speaker + ": " + it.text }
@@ -772,6 +775,11 @@ class MainActivity : ComponentActivity() {
                                                     else -> router.respond(userText).text to false
                                                 }
                                             }
+                                        } catch (cancelled: CancellationException) {
+                                            memory.cancelAgentTask(taskId)
+                                            sending = false
+                                            activeTaskJob = null
+                                            return@launch
                                         } catch (error: Exception) {
                                             ("काम पूरा नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}") to true
                                         }
@@ -793,14 +801,20 @@ class MainActivity : ComponentActivity() {
                                             }
                                         }
                                         sending = false
+                                        activeTaskJob = null
                                     }
                                 }
-                            }
                         Button(
                             onClick = sendMessage,
                             modifier = Modifier.fillMaxWidth(),
                             enabled = draft.isNotBlank() && !sending
                         ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
+                        if (sending) {
+                            OutlinedButton(
+                                onClick = { activeTaskJob?.cancel() },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text("चल रहा काम रोकें") }
+                        }
 
                         LaunchedEffect(voiceAutoSubmit.value, draft, sending) {
                             if (voiceAutoSubmit.value && draft.isNotBlank() && !sending) {

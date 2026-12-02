@@ -547,36 +547,35 @@ class MainActivity : ComponentActivity() {
                                     val configuredBackendUrl = backendUrl.trim()
                                     val configuredBackendModel = backendModel.trim()
                                     lifecycleScope.launch {
-                                        val reply = withContext(Dispatchers.IO) {
-                                            val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\n") { it.speaker + ": " + it.text }
-                                            val personaInstruction = if (assistantPersona == "MAYA") "तुम BHARAT JARVIS की MAYA सहायक शैली हो। हिंदी/हिंग्लिश में शांत, स्पष्ट और सटीक उत्तर दो।" else "तुम BHARAT JARVIS के JARVIS सहायक हो। हिंदी/हिंग्लिश में शांत, स्पष्ट और सटीक उत्तर दो।"
-                                            val assistantPrompt = personaInstruction + "\nपिछली बातचीत:\n" + recentContext + "\nवर्तमान अनुरोध: " + userText
-                                            // Run explicit device shortcuts before model inference.
-                                            val deviceAction = deviceCommands.execute(userText)
-                                            val localReply = if (deviceAction == null && localEngine.isReady()) {
-                                                try {
+                                        val result = try {
+                                            withContext(Dispatchers.IO) {
+                                                val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\n") { it.speaker + ": " + it.text }
+                                                val deviceAction = deviceCommands.execute(userText)
+                                                val localReply = if (deviceAction == null && localEngine.isReady()) {
                                                     AgentOrchestrator { prompt, system ->
                                                         localEngine.generate(system + "\n" + prompt)
                                                     }.run(userText, recentContext, assistantPersona, parallelWorkers = false).displayText()
-                                                } catch (error: Exception) { null }
-                                            } else null
+                                                } else null
 
-                                            when {
-                                                deviceAction != null -> deviceAction
-                                                !localReply.isNullOrBlank() -> localReply
-                                                allowOnlineFallback && configuredBackendUrl.isNotBlank() -> try {
-                                                    AgentOrchestrator { prompt, system ->
-                                                        AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(prompt, system)
-                                                    }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
-                                                } catch (error: Exception) {
-                                                    "ऑफलाइन मॉडल और ऑनलाइन सर्वर दोनों उपलब्ध नहीं हैं। ऑनलाइन त्रुटि: ${error.message ?: "अज्ञात त्रुटि"}"
+                                                when {
+                                                    deviceAction != null -> deviceAction to false
+                                                    !localReply.isNullOrBlank() -> localReply to false
+                                                    allowOnlineFallback && configuredBackendUrl.isNotBlank() -> {
+                                                        val onlineReply = AgentOrchestrator { prompt, system ->
+                                                            AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(prompt, system)
+                                                        }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
+                                                        onlineReply to false
+                                                    }
+                                                    !allowOnlineFallback && !localEngine.isReady() ->
+                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन अनुमति बंद है। इसलिए यह काम पूरा नहीं हुआ। GGUF मॉडल चुनें या ऑनलाइन fallback की अनुमति दें।" to true
+                                                    else -> router.respond(userText).text to false
                                                 }
-                                                !allowOnlineFallback && !localEngine.isReady() ->
-                                                    "ऑफलाइन AI मॉडल अभी लोड नहीं है। इंटरनेट इस्तेमाल नहीं किया क्योंकि ऑनलाइन अनुमति बंद है। ऊपर से GGUF मॉडल चुनें या ऑनलाइन मदद की अनुमति चालू करें।"
-                                                else -> router.respond(userText).text
                                             }
+                                        } catch (error: Exception) {
+                                            ("काम पूरा नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}") to true
                                         }
-                                        memory.finishAgentTask(taskId, reply)
+                                        val reply = result.first
+                                        memory.finishAgentTask(taskId, reply, failed = result.second)
                                         val replyId = memory.add("JARVIS", reply)
                                         messages.add(ChatMessage(replyId, "JARVIS", reply, System.currentTimeMillis()))
                                         if (speakReplies) speechOutput?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reply")

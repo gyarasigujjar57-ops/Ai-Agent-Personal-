@@ -13,8 +13,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Push-to-talk Hindi ASR using sherpa-onnx + the public IndicConformer Hindi model.
- * The model is downloaded once with internet and runs locally afterwards.
+ * Offline Hindi speech recognition using sherpa-onnx + IndicConformer.
+ * The model is downloaded once; recording and decoding run locally afterwards.
  */
 class OfflineHindiSpeechEngine(private val context: Context) {
     private val modelDirectory = File(context.filesDir, "speech/indicconformer-hi")
@@ -73,8 +73,11 @@ class OfflineHindiSpeechEngine(private val context: Context) {
         }
     }
 
-    /** Records a user-requested short utterance; no background or wake-word listening. */
-    fun recordAndTranscribe(seconds: Int = 8): String {
+    /**
+     * Records until the user pauses, then transcribes locally.
+     * Stops after 1.3s of silence, with an 8s wait-for-speech timeout and a 60s safety cap.
+     */
+    fun recordAndTranscribe(): String {
         check(isModelReady()) { "पहले Hindi offline speech model डाउनलोड करें।" }
         val sampleRate = 16000
         val minimumBuffer = AudioRecord.getMinBufferSize(
@@ -95,20 +98,52 @@ class OfflineHindiSpeechEngine(private val context: Context) {
             "Microphone शुरू नहीं हो सका।"
         }
 
-        val samples = ShortArray(sampleRate * seconds.coerceIn(2, 12))
+        val maxSamples = sampleRate * 60
+        val samples = ShortArray(maxSamples)
+        val frame = ShortArray(3200) // 200ms at 16kHz
         var offset = 0
+        var speechDetected = false
+        var speechSamples = 0
+        var lastVoiceAtMs = 0L
+        val startedAtMs = System.nanoTime() / 1_000_000L
         try {
             audio.startRecording()
-            while (offset < samples.size) {
-                val count = audio.read(samples, offset, samples.size - offset)
-                if (count <= 0) break
-                offset += count
+            while (offset < maxSamples) {
+                val count = audio.read(frame, 0, frame.size)
+                if (count < 0) break
+                if (count == 0) continue
+
+                var energy = 0.0
+                for (i in 0 until count) {
+                    val value = frame[i].toDouble() / 32768.0
+                    energy += value * value
+                }
+                val rms = kotlin.math.sqrt(energy / count)
+                val nowMs = System.nanoTime() / 1_000_000L
+                val voiceFrame = rms >= 0.015
+
+                if (voiceFrame) {
+                    speechDetected = true
+                    speechSamples += count
+                    lastVoiceAtMs = nowMs
+                }
+
+                val copyCount = minOf(count, maxSamples - offset)
+                frame.copyInto(samples, offset, 0, copyCount)
+                offset += copyCount
+
+                if (!speechDetected && nowMs - startedAtMs >= 8_000L) break
+                if (speechDetected && speechSamples >= sampleRate / 4 &&
+                    nowMs - lastVoiceAtMs >= 1_300L
+                ) break
             }
         } finally {
             try { audio.stop() } catch (_: Exception) { }
             audio.release()
         }
-        check(offset > sampleRate / 2) { "आवाज़ रिकॉर्ड नहीं हुई। दोबारा बोलें।" }
+        check(speechDetected && speechSamples >= sampleRate / 4) {
+            "आवाज़ नहीं मिली। “Hey Jarvis” बोलकर आदेश साफ़ बोलें।"
+        }
 
         val floatSamples = FloatArray(offset) { samples[it] / 32768.0f }
         val recognizer = OfflineRecognizer(

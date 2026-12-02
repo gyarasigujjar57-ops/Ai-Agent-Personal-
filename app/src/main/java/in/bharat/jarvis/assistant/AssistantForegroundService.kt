@@ -15,6 +15,7 @@ import android.os.Looper
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.bharat.jarvis.MainActivity
+import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import com.bharat.jarvis.assistant.voice.ModelDownloader
 import com.bharat.jarvis.assistant.voice.VoiceInput
 import com.bharat.jarvis.assistant.voice.WakeModel
@@ -109,10 +110,42 @@ class AssistantForegroundService : Service() {
 
     private fun onWakeWord() {
         if (!started) return
-        voiceInput.stop() // release the microphone before Android speech capture starts
-        updateNotification("Wake word मिला — आपका आदेश सुन रहा है")
+        voiceInput.stop() // release the wake listener microphone before the one-shot Hindi ASR capture
+        val hindiAsr = OfflineHindiSpeechEngine(this)
+        if (hindiAsr.isModelReady()) {
+            openAssistant(ACTION_OFFLINE_LISTEN)
+            updateNotification("अब 8 सेकंड तक अपना आदेश बोलें…")
+            Thread({
+                try {
+                    val command = hindiAsr.recordAndTranscribe(8)
+                    main.post {
+                        if (!started) return@post
+                        if (command.isNotBlank()) {
+                            updateNotification("आदेश समझा — JARVIS काम कर रहा है")
+                            openAssistant(ACTION_OFFLINE_COMMAND, command)
+                        } else {
+                            updateNotification("आवाज़ साफ़ नहीं मिली। दोबारा “Hey Jarvis” बोलें।")
+                            voiceInput.start()
+                        }
+                    }
+                } catch (error: Exception) {
+                    main.post {
+                        if (!started) return@post
+                        updateNotification("Offline Hindi सुनना नहीं चला; फोन की speech सेवा खोल रहा है।")
+                        openAssistant(ACTION_WAKE)
+                    }
+                }
+            }, "BharatJarvisHindiCommand").apply { start() }
+        } else {
+            updateNotification("Hindi offline model नहीं मिला; फोन की speech सेवा खोल रहा है।")
+            openAssistant(ACTION_WAKE)
+        }
+    }
+
+    private fun openAssistant(action: String, command: String? = null) {
         val open = Intent(this, MainActivity::class.java).apply {
-            action = ACTION_WAKE
+            this.action = action
+            if (!command.isNullOrBlank()) putExtra(EXTRA_COMMAND, command)
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         }
         try {
@@ -162,6 +195,9 @@ class AssistantForegroundService : Service() {
 
     companion object {
         const val ACTION_WAKE = "com.bharat.jarvis.WAKE_DETECTED"
+        const val ACTION_OFFLINE_LISTEN = "com.bharat.jarvis.OFFLINE_LISTEN"
+        const val ACTION_OFFLINE_COMMAND = "com.bharat.jarvis.OFFLINE_COMMAND"
+        const val EXTRA_COMMAND = "com.bharat.jarvis.EXTRA_COMMAND"
         const val ACTION_RESUME = "com.bharat.jarvis.RESUME_WAKE_LISTENING"
         private const val ACTION_STOP = "com.bharat.jarvis.STOP_LISTENING"
         private const val CHANNEL_ID = "bharat_jarvis_assistant"

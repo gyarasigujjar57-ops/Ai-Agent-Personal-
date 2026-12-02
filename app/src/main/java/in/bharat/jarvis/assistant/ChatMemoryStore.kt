@@ -6,8 +6,9 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 
 data class ChatMessage(val id: Long, val speaker: String, val text: String, val createdAt: Long)
+data class AgentTaskRecord(val id: Long, val request: String, val status: String, val result: String, val updatedAt: Long)
 
-class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarvis.db", null, 1) {
+class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarvis.db", null, 2) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("""
             CREATE TABLE messages (
@@ -20,7 +21,58 @@ class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarv
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
-        // Migrations will be added when the schema changes.
+        if (oldVersion < 2) createAgentTasksTable(db)
+    }
+
+    private fun createAgentTasksTable(db: SQLiteDatabase) {
+        db.execSQL("""
+            CREATE TABLE IF NOT EXISTS agent_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                request TEXT NOT NULL,
+                status TEXT NOT NULL,
+                result TEXT NOT NULL DEFAULT '',
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            )
+        """.trimIndent())
+    }
+
+    fun startAgentTask(request: String): Long {
+        val now = System.currentTimeMillis()
+        val values = ContentValues().apply {
+            put("request", request)
+            put("status", "running")
+            put("result", "")
+            put("created_at", now)
+            put("updated_at", now)
+        }
+        return writableDatabase.insert("agent_tasks", null, values)
+    }
+
+    fun finishAgentTask(id: Long, result: String, failed: Boolean = false) {
+        val values = ContentValues().apply {
+            put("status", if (failed) "failed" else "completed")
+            put("result", result.take(12000))
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.update("agent_tasks", values, "id = ?", arrayOf(id.toString()))
+    }
+
+    fun recentAgentTasks(limit: Int = 20): List<AgentTaskRecord> {
+        val tasks = mutableListOf<AgentTaskRecord>()
+        readableDatabase.query(
+            "agent_tasks",
+            arrayOf("id", "request", "status", "result", "updated_at"),
+            null, null, null, null, "id DESC", limit.toString()
+        ).use { cursor ->
+            while (cursor.moveToNext()) {
+                tasks += AgentTaskRecord(
+                    cursor.getLong(0), cursor.getString(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getLong(4)
+                )
+            }
+        }
+        return tasks
     }
 
     fun add(speaker: String, body: String): Long {

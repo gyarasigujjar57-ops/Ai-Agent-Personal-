@@ -822,6 +822,8 @@ class MainActivity : ComponentActivity() {
                 window.decorView.post { launchWakeCapture?.invoke() }
             AssistantForegroundService.ACTION_OFFLINE_COMMAND ->
                 acceptOfflineCommand(intent)
+            AssistantForegroundService.ACTION_OFFLINE_LISTEN ->
+                backendStatus.value = "Hey Jarvis सुन लिया। अब 8 सेकंड तक अपना आदेश बोलें।"
         }
     }
 
@@ -834,7 +836,8 @@ class MainActivity : ComponentActivity() {
                 window.decorView.post { launchWakeCapture?.invoke() }
             AssistantForegroundService.ACTION_OFFLINE_COMMAND ->
                 acceptOfflineCommand(newIntent)
-            AssistantForegroundService.ACTION_OFFLINE_LISTEN -> Unit
+            AssistantForegroundService.ACTION_OFFLINE_LISTEN ->
+                backendStatus.value = "Hey Jarvis सुन लिया। अब 8 सेकंड तक अपना आदेश बोलें।"
             else -> incomingShare.value = sharedTextFrom(newIntent).orEmpty()
         }
     }
@@ -844,6 +847,7 @@ class MainActivity : ComponentActivity() {
         if (command.isBlank()) return
         wakeCapturePending = false
         speakNextReply = true
+        backendStatus.value = "आवाज़ से आदेश मिला। JARVIS उसे समझकर काम शुरू कर रहा है।"
         voiceDraft.value = command
         voiceAutoSubmit.value = true
         // Resume only after the assistant has processed and spoken this captured command.

@@ -658,10 +658,10 @@ class MainActivity : ComponentActivity() {
                         OutlinedButton(
                             onClick = {
                                 lifecycleScope.launch {
-                                    offlineSpeechStatus.value = "अब 8 सेकंड तक बोलें…"
+                                    offlineSpeechStatus.value = "बोलें; चुप होने पर रिकॉर्डिंग अपने आप रुकेगी…"
                                     try {
                                         val transcript = withContext(Dispatchers.IO) {
-                                            offlineHindiSpeech.recordAndTranscribe(8)
+                                            offlineHindiSpeech.recordAndTranscribe()
                                         }
                                         if (transcript.isNotBlank()) {
                                             voiceDraft.value = transcript

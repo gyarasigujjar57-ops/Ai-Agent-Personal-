@@ -52,14 +52,16 @@ class AssistantForegroundService : Service() {
                         updateNotification("सुन रहा है — “Hey Jarvis” बोलें")
                     }
                 }
-                return START_STICKY
+                return START_NOT_STICKY
             }
         }
         if (!started) {
             started = true
             prepareAndListen()
         }
-        return START_STICKY
+        // Never let Android silently recreate a microphone session after process death.
+        // Listening must be started again by an explicit user action.
+        return START_NOT_STICKY
     }
 
     private fun prepareAndListen() {

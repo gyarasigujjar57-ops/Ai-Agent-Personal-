@@ -81,9 +81,9 @@ class AssistantForegroundService : Service() {
                     }
                 }
                 main.post {
-                    if (!started || isDestroyed) return@post
+                    if (!started) return@post
                     voiceInput.load { error ->
-                        if (!started || isDestroyed) return@load
+                        if (!started) return@load
                         setupRunning = false
                         if (error != null) updateNotification(error)
                         if (!voiceInput.hasWakeWord) {

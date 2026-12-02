@@ -19,7 +19,7 @@ object ConversationStyle {
     """.trimIndent()
 
     fun systemPrompt(persona: String): String =
-        "You are BHARAT JARVIS. " + behaviorInstructions() + "\\nAssistant persona: " + persona
+        "You are BHARAT JARVIS. " + behaviorInstructions() + "\nAssistant persona: " + persona
 
     fun localPrompt(userText: String, recentContext: String, persona: String): String =
         systemPrompt(persona) +

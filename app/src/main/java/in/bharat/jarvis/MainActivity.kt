@@ -852,6 +852,7 @@ class MainActivity : ComponentActivity() {
                                         activeTaskJob = null
                                     }
                                 }
+                        }
                         Button(
                             onClick = sendMessage,
                             modifier = Modifier.fillMaxWidth(),

@@ -11,3 +11,12 @@
 - Repository: https://github.com/k2-fsa/sherpa-onnx
 - License: Apache-2.0
 - Evaluated for offline speech recognition. Not yet linked into the APK: the upstream Android AAR instructions require building the JNI library from its Android release archive, and a Hindi acoustic model must also be packaged/downloaded. Do not describe offline STT as implemented until both are integrated and tested.
+
+
+## Android voice assistant components (adapted)
+- Repository: https://github.com/judejulius/jarvis
+- License: MIT
+- Copyright: Copyright (c) 2026 Mohammad Joud Julius
+- Files adapted into BHARAT JARVIS: `VoiceInput.kt`, `MicGain.kt`, and `ModelDownloader.kt`.
+- Purpose: on-device sherpa-onnx wake-word detection, microphone recovery/gain handling, and downloading/unpacking the upstream wake-word model. Adapted package names and lifecycle wiring are maintained in BHARAT JARVIS.
+- The upstream project is not copied wholesale. Its phone agent, UI, and account workflows are not represented as integrated by this notice.

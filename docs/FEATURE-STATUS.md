@@ -28,7 +28,7 @@
 | Form/document assistant | OCR, document parsing, eligibility checks, website adapters, and form filling not implemented |
 | Image/video generation | Not connected; high-quality generation needs a separate capable runtime/GPU backend |
 | Network policy | Offline-first; online fallback is opt-in |
-| APK build | v0.10.0 debug APK build succeeded for commit 83c235ae4165db933627cae00cf5612035e3c38e (run 46708087052); v0.13.0 build pending |
+| Open-source source map | Aether, ADK Kotlin, Paperclip, Nyral and Open-Jarvis pinned as Git submodules; CI now checks them out recursively. Their runtimes are not yet integrated into the APK. |\n| Gemini API | Removed from app UI, routing and source; no Gemini key is required or used. |\n| APK build | CI build runs on every push; success must be verified per commit. |
 | Real-device validation | Pending; CI success does not prove runtime behavior on the phone |
 
 A dependency, placeholder, or API client does not count as a completed end-to-end feature. Mark a feature complete only after its user-facing flow and a real test succeed.

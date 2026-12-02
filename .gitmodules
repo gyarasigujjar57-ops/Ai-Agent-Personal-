@@ -1,0 +1,19 @@
+[submodule "third_party/aether"]
+	path = third_party/aether
+	url = https://github.com/aether-aiagent/aether.git
+
+[submodule "third_party/adk-kotlin"]
+	path = third_party/adk-kotlin
+	url = https://github.com/google/adk-kotlin.git
+
+[submodule "third_party/paperclip"]
+	path = third_party/paperclip
+	url = https://github.com/paperclipai/paperclip.git
+
+[submodule "third_party/nyral"]
+	path = third_party/nyral
+	url = https://github.com/aixtin/nyral.git
+
+[submodule "third_party/open-jarvis"]
+	path = third_party/open-jarvis
+	url = https://github.com/tokenarc/open-jarvis.git

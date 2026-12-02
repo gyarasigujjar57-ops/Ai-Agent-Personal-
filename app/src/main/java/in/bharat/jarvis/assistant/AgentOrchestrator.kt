@@ -144,7 +144,7 @@ class AgentOrchestrator(
         repeat(2) { attempt ->
             try {
                 val retryNote = if (attempt == 0) "" else
-                    "\\n\\nयह दूसरा और अंतिम प्रयास है। पहले प्रयास में उपयोगी जवाब नहीं मिला। अब संक्षिप्त, पूरा और ठोस जवाब दें; अनुमान को तथ्य न बताएं।"
+                    "\n\nयह दूसरा और अंतिम प्रयास है। पहले प्रयास में उपयोगी जवाब नहीं मिला। अब संक्षिप्त, पूरा और ठोस जवाब दें; अनुमान को तथ्य न बताएं।"
                 val result = invokeModel(prompt + retryNote, system).trim()
                 if (result.isNotBlank()) {
                     return AgentWorkerReport(worker.name, assignment, result, attempt + 1, true)

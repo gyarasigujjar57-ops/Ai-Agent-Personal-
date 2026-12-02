@@ -93,8 +93,7 @@ class AgentOrchestrator(
             Give one complete practical Hindi/Hinglish answer. Assistant persona: $persona
         """.trimIndent()
 
-        val finalAnswer = invokeModel(
-            """
+        val bossPrompt = """
             USER GOAL:
             $userRequest
 
@@ -110,9 +109,17 @@ class AgentOrchestrator(
             3. Resolve contradictions; do not hide uncertainty.
             4. Combine useful work into one complete result.
             5. Clearly distinguish completed actions from proposed actions.
-            """.trimIndent(),
-            bossSystem
-        )
+        """.trimIndent()
+        val finalAnswer = try {
+            invokeModel(bossPrompt, bossSystem).trim().ifBlank {
+                buildWorkerFallback(reports, "BOSS को खाली जवाब मिला")
+            }
+        } catch (error: Exception) {
+            buildWorkerFallback(
+                reports,
+                "BOSS synthesis असफल रहा: ${error.message?.take(300) ?: "अज्ञात त्रुटि"}"
+            )
+        }
 
         return AgentOrchestrationResult(
             answer = finalAnswer,
@@ -120,6 +127,33 @@ class AgentOrchestrator(
             workers = reports,
             executionMode = if (parallelWorkers) "parallel-online" else "sequential-offline"
         )
+    }
+
+    private fun buildWorkerFallback(
+        reports: List<AgentWorkerReport>,
+        reason: String
+    ): String {
+        val successful = reports.filter { it.succeeded }
+        return buildString {
+            append("BOSS समीक्षा पूरी नहीं हो सकी। ")
+            append(reason)
+            append(". उपलब्ध worker परिणाम नीचे हैं; इन्हें अंतिम सत्यापित निष्कर्ष न मानें।\\n\\n")
+            if (successful.isEmpty()) {
+                append("कोई worker सफल परिणाम नहीं दे पाया।")
+            } else {
+                successful.forEach { report ->
+                    append(report.agent)
+                    append(": ")
+                    append(report.result)
+                    append("\\n\\n")
+                }
+            }
+            val failed = reports.filterNot { it.succeeded }
+            if (failed.isNotEmpty()) {
+                append("असफल workers: ")
+                append(failed.joinToString { it.agent })
+            }
+        }
     }
 
     private suspend fun executeWorker(

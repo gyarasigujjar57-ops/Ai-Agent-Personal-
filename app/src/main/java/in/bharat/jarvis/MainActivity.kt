@@ -807,8 +807,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
-        if (intent?.action == AssistantForegroundService.ACTION_WAKE) {
-            window.decorView.post { launchWakeCapture?.invoke() }
+        when (intent?.action) {
+            AssistantForegroundService.ACTION_WAKE ->
+                window.decorView.post { launchWakeCapture?.invoke() }
+            AssistantForegroundService.ACTION_OFFLINE_COMMAND ->
+                acceptOfflineCommand(intent)
         }
     }
 
@@ -816,10 +819,29 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(newIntent: Intent) {
         super.onNewIntent(newIntent)
         setIntent(newIntent)
-        if (newIntent.action == AssistantForegroundService.ACTION_WAKE) {
-            window.decorView.post { launchWakeCapture?.invoke() }
-        } else {
-            incomingShare.value = sharedTextFrom(newIntent).orEmpty()
+        when (newIntent.action) {
+            AssistantForegroundService.ACTION_WAKE ->
+                window.decorView.post { launchWakeCapture?.invoke() }
+            AssistantForegroundService.ACTION_OFFLINE_COMMAND ->
+                acceptOfflineCommand(newIntent)
+            AssistantForegroundService.ACTION_OFFLINE_LISTEN -> Unit
+            else -> incomingShare.value = sharedTextFrom(newIntent).orEmpty()
+        }
+    }
+
+    private fun acceptOfflineCommand(source: Intent?) {
+        val command = source?.getStringExtra(AssistantForegroundService.EXTRA_COMMAND)?.trim().orEmpty()
+        if (command.isBlank()) return
+        wakeCapturePending = false
+        speakNextReply = true
+        voiceDraft.value = command
+        voiceAutoSubmit.value = true
+        // The user explicitly enabled wake listening; resume the visible service after capture.
+        if (getSharedPreferences("bharat_jarvis", MODE_PRIVATE).getBoolean("wake_enabled", false)) {
+            startService(
+                Intent(this, AssistantForegroundService::class.java)
+                    .setAction(AssistantForegroundService.ACTION_RESUME)
+            )
         }
     }
 

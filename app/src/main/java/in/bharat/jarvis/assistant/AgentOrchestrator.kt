@@ -137,7 +137,7 @@ class AgentOrchestrator(
         return buildString {
             append("BOSS समीक्षा पूरी नहीं हो सकी। ")
             append(reason)
-            append(". उपलब्ध worker परिणाम नीचे हैं; इन्हें अंतिम सत्यापित निष्कर्ष न मानें।\\n\\n")
+            append(". उपलब्ध worker परिणाम नीचे हैं; इन्हें अंतिम सत्यापित निष्कर्ष न मानें।\n\n")
             if (successful.isEmpty()) {
                 append("कोई worker सफल परिणाम नहीं दे पाया।")
             } else {
@@ -145,7 +145,7 @@ class AgentOrchestrator(
                     append(report.agent)
                     append(": ")
                     append(report.result)
-                    append("\\n\\n")
+                    append("\n\n")
                 }
             }
             val failed = reports.filterNot { it.succeeded }

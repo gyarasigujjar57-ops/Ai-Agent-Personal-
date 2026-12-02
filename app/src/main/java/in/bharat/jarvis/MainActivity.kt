@@ -278,6 +278,7 @@ class MainActivity : ComponentActivity() {
             var showClearHistoryDialog by remember { mutableStateOf(false) }
             var showTaskHistoryDialog by remember { mutableStateOf(false) }
             val taskHistory = remember { mutableStateListOf<com.bharat.jarvis.assistant.AgentTaskRecord>() }
+            val recentTasks = remember { mutableStateListOf<com.bharat.jarvis.assistant.AgentTaskRecord>().apply { addAll(memory.recentAgentTasks(8)) } }
             var backendUrl by remember { mutableStateOf(preferences.getString("openjarvis_url", "") ?: "") }
             var backendModel by remember { mutableStateOf(preferences.getString("openjarvis_model", "openclaw/default") ?: "openclaw/default") }
             var backendToken by remember { mutableStateOf("") }
@@ -292,7 +293,7 @@ class MainActivity : ComponentActivity() {
                         TopAppBar(title = {
                             Column {
                                 Text("BHARAT JARVIS")
-                                Text("Personal AI Agent", style = MaterialTheme.typography.labelSmall)
+                                Text("Voice-first personal assistant", style = MaterialTheme.typography.labelSmall)
                             }
                         })
                     }
@@ -485,6 +486,7 @@ class MainActivity : ComponentActivity() {
                                                             "completed" -> "पूरा"
                                                             "running" -> "चल रहा है"
                                                             "failed" -> "असफल"
+                                                            "cancelled" -> "यूज़र ने रोका"
                                                             else -> task.status
                                                         })
                                                         if (task.result.isNotBlank()) {
@@ -586,15 +588,49 @@ class MainActivity : ComponentActivity() {
                             Text(backendStatus.value, style = MaterialTheme.typography.bodySmall)
                         }
 
-                        LazyColumn(
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            items(messages, key = { it.id }) { message ->
-                                Card(modifier = Modifier.fillMaxWidth()) {
-                                    Column(Modifier.padding(12.dp)) {
-                                        Text(message.speaker, style = MaterialTheme.typography.labelMedium)
-                                        Text(message.text)
+                        Card(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier.fillMaxSize().padding(12.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text("ASSISTANT COMMAND CENTER", style = MaterialTheme.typography.titleSmall)
+                                Text(
+                                    if (sending) "JARVIS आपका काम कर रहा है…" else "आवाज़ से आदेश दें या नीचे अपना काम लिखें।",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                                Divider()
+                                Text("हाल के काम", style = MaterialTheme.typography.titleSmall)
+                                if (recentTasks.isEmpty()) {
+                                    Text("अभी कोई काम दर्ज नहीं है। पहला आदेश देने पर उसकी प्रगति यहाँ दिखेगी।", style = MaterialTheme.typography.bodySmall)
+                                } else {
+                                    LazyColumn(
+                                        modifier = Modifier.fillMaxWidth().weight(1f),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        items(recentTasks, key = { it.id }) { task ->
+                                            Column(Modifier.fillMaxWidth()) {
+                                                Text(task.request, style = MaterialTheme.typography.bodyMedium)
+                                                Text(
+                                                    when (task.status) {
+                                                        "running" -> "चल रहा है"
+                                                        "completed" -> "पूरा"
+                                                        "cancelled" -> "आपने रोका"
+                                                        "failed" -> "अधूरा / असफल"
+                                                        else -> task.status
+                                                    },
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = when (task.status) {
+                                                        "completed" -> MaterialTheme.colorScheme.primary
+                                                        "failed", "cancelled" -> MaterialTheme.colorScheme.error
+                                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                                    }
+                                                )
+                                                if (task.result.isNotBlank()) {
+                                                    Text(task.result.take(220), style = MaterialTheme.typography.bodySmall)
+                                                }
+                                            }
+                                            Divider()
+                                        }
                                     }
                                 }
                             }
@@ -696,7 +732,7 @@ class MainActivity : ComponentActivity() {
                             value = draft,
                             onValueChange = { draft = it },
                             modifier = Modifier.fillMaxWidth(),
-                            placeholder = { Text("JARVIS से कुछ पूछें…") },
+                            placeholder = { Text("अपना आदेश या काम बताएं…") },
                             minLines = 1,
                             maxLines = 4
                         )
@@ -708,6 +744,8 @@ class MainActivity : ComponentActivity() {
                                     draft = ""
                                     sending = true
                                     val taskId = memory.startAgentTask(userText)
+                                    recentTasks.clear()
+                                    recentTasks.addAll(memory.recentAgentTasks(8))
                                     val configuredBackendUrl = backendUrl.trim()
                                     val configuredBackendModel = backendModel.trim()
                                     activeTaskJob = lifecycleScope.launch {
@@ -785,6 +823,8 @@ class MainActivity : ComponentActivity() {
                                         }
                                         val reply = result.first
                                         memory.finishAgentTask(taskId, reply, failed = result.second)
+                                        recentTasks.clear()
+                                        recentTasks.addAll(memory.recentAgentTasks(8))
                                         val replyId = memory.add("JARVIS", reply)
                                         messages.add(ChatMessage(replyId, "JARVIS", reply, System.currentTimeMillis()))
                                         if (speakReplies || speakNextReply) {
@@ -808,7 +848,7 @@ class MainActivity : ComponentActivity() {
                             onClick = sendMessage,
                             modifier = Modifier.fillMaxWidth(),
                             enabled = draft.isNotBlank() && !sending
-                        ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
+                        ) { Text(if (sending) "काम चल रहा है…" else "काम शुरू करें") }
                         if (sending) {
                             OutlinedButton(
                                 onClick = { activeTaskJob?.cancel() },

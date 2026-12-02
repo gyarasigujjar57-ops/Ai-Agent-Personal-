@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter
 class DeviceCommandHandler(private val context: Context) {
     fun execute(raw: String): String? {
         val command = raw.trim().lowercase(Locale.ROOT)
+            .replace(Regex("^(hey\\s+jarvis|jarvis|हे\\s*जार्विस|जार्विस)[, ]*"), "").trim()
         if (command in listOf("समय बताओ", "अभी कितना बजा है", "what time is it", "current time")) {
             val now = ZonedDateTime.now()
             return "अभी समय है " + now.format(DateTimeFormatter.ofPattern("hh:mm a", Locale("hi", "IN"))) + "।"
@@ -38,15 +39,15 @@ class DeviceCommandHandler(private val context: Context) {
                 Intent(Settings.ACTION_BLUETOOTH_SETTINGS)
             command.contains("कैमरा खोलो") || command == "open camera" ->
                 Intent("android.media.action.IMAGE_CAPTURE")
-            command.contains("यूट्यूब खोलो") || command == "open youtube" ->
+            command.contains("यूट्यूब खोलो") || command in listOf("open youtube", "youtube kholo", "youtube khol", "yt kholo", "yt khol") ->
                 return launchPackage("com.google.android.youtube", "YouTube")
-            command.contains("इंस्टाग्राम खोलो") || command == "open instagram" ->
+            command.contains("इंस्टाग्राम खोलो") || command in listOf("open instagram", "instagram kholo", "instagram khol", "insta kholo", "insta khol") ->
                 return launchPackage("com.instagram.android", "Instagram")
-            command.contains("व्हाट्सऐप खोलो") || command == "open whatsapp" ->
+            command.contains("व्हाट्सऐप खोलो") || command in listOf("open whatsapp", "whatsapp kholo", "whatsapp khol") ->
                 return launchPackage("com.whatsapp", "WhatsApp")
-            command.contains("जीमेल खोलो") || command == "open gmail" ->
+            command.contains("जीमेल खोलो") || command in listOf("open gmail", "gmail kholo", "gmail khol") ->
                 return launchPackage("com.google.android.gm", "Gmail")
-            command.contains("कैलेंडर खोलो") || command == "open calendar" ->
+            command.contains("कैलेंडर खोलो") || command in listOf("open calendar", "calendar kholo", "calendar khol") ->
                 return launchPackage("com.google.android.calendar", "Calendar")
             command.startsWith("शेयर करो ") || command.startsWith("share ") -> {
                 val text = if (command.startsWith("शेयर करो ")) raw.substringAfter("शेयर करो").trim() else raw.substringAfter("share ").trim()

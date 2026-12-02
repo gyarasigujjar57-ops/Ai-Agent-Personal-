@@ -491,6 +491,7 @@ class MainActivity : ComponentActivity() {
                                     messages.add(ChatMessage(userId, "आप", userText, System.currentTimeMillis()))
                                     draft = ""
                                     sending = true
+                                    val taskId = memory.startAgentTask(userText)
                                     val configuredBackendUrl = backendUrl.trim()
                                     val configuredBackendModel = backendModel.trim()
                                     lifecycleScope.launch {
@@ -523,6 +524,7 @@ class MainActivity : ComponentActivity() {
                                                 else -> router.respond(userText).text
                                             }
                                         }
+                                        memory.finishAgentTask(taskId, reply)
                                         val replyId = memory.add("JARVIS", reply)
                                         messages.add(ChatMessage(replyId, "JARVIS", reply, System.currentTimeMillis()))
                                         if (speakReplies) speechOutput?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reply")

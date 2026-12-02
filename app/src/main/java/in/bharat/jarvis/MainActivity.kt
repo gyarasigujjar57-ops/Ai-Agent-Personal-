@@ -778,7 +778,10 @@ class MainActivity : ComponentActivity() {
                                         memory.finishAgentTask(taskId, reply, failed = result.second)
                                         val replyId = memory.add("JARVIS", reply)
                                         messages.add(ChatMessage(replyId, "JARVIS", reply, System.currentTimeMillis()))
-                                        if (speakReplies) speechOutput?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reply")
+                                        if (speakReplies || speakNextReply) {
+                                            speakNextReply = false
+                                            speechOutput?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reply")
+                                        }
                                         sending = false
                                     }
                                 }

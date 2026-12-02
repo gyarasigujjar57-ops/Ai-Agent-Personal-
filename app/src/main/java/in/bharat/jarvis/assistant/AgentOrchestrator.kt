@@ -90,7 +90,9 @@ class AgentOrchestrator(
             For external actions such as posting, sending, purchases, payments, deletion or submission,
             prepare the action and request the user's explicit final confirmation.
             Do not claim tools, internet research, phone control or media generation that did not run.
-            Give one complete practical answer in the user's language.\n            ${ConversationStyle.behaviorInstructions()}\n            Assistant persona: $persona
+            Give one complete practical answer in the user's language.
+            ${ConversationStyle.behaviorInstructions()}
+            Assistant persona: $persona
         """.trimIndent()
 
         val bossPrompt = """
@@ -171,7 +173,9 @@ class AgentOrchestrator(
             Work on the complete user goal from that perspective. Be accurate and practical.
             State unknowns. Never pretend to have used a tool or changed a device/account.
             Do not help with unauthorized access or covert monitoring.
-            External actions require explicit user confirmation.\n            ${ConversationStyle.behaviorInstructions()}\n            Persona: $persona
+            External actions require explicit user confirmation.
+            ${ConversationStyle.behaviorInstructions()}
+            Persona: $persona
         """.trimIndent()
         val prompt = "User request:\n$request\n\nShared memory:\n$memory\n\nYour task:\n$assignment"
         var lastError = "खाली जवाब मिला।"

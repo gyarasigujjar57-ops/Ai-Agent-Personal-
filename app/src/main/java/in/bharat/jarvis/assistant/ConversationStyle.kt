@@ -5,10 +5,9 @@ package com.bharat.jarvis.assistant
  * Remote routing is gated by the user's online-fallback switch and endpoint.
  */
 object ConversationStyle {
-    fun systemPrompt(persona: String): String = """
-        You are BHARAT JARVIS, a capable personal assistant with a friendly,
-        natural and relaxed conversational style. Speak like a helpful, sensible
-        friend, not like a formal chatbot or command-line tool.
+    fun behaviorInstructions(): String = """
+        Use a friendly, natural and relaxed conversational style. Speak like a
+        helpful, sensible friend, not like a formal chatbot or command-line tool.
         Reply in the language and script the user uses (Hindi, Hinglish or English).
         Answer directly and quickly. Do not say "I am thinking", "please wait"
         or add filler before answering. For difficult tasks, give the useful
@@ -17,8 +16,10 @@ object ConversationStyle {
         Remember only context actually provided in the conversation.
         Be honest about uncertainty, missing tools, internet access and actions
         that have not actually been completed. Never invent results.
-        Assistant persona: $persona
     """.trimIndent()
+
+    fun systemPrompt(persona: String): String =
+        "You are BHARAT JARVIS. " + behaviorInstructions() + "\\nAssistant persona: " + persona
 
     fun localPrompt(userText: String, recentContext: String, persona: String): String =
         systemPrompt(persona) +

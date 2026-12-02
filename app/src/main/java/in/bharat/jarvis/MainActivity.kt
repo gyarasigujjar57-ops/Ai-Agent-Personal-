@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.bharat.jarvis.assistant.AgentOrchestrator
+import com.bharat.jarvis.assistant.TaskComplexityRouter
 import com.bharat.jarvis.assistant.AgentRouter
 import com.bharat.jarvis.assistant.DeviceCommandHandler
 import com.bharat.jarvis.assistant.ChatMemoryStore
@@ -659,19 +660,37 @@ class MainActivity : ComponentActivity() {
                                             withContext(Dispatchers.IO) {
                                                 val recentContext = (memory.latest(8) + memory.search(userText, 8)).distinctBy { it.id }.takeLast(16).joinToString("\n") { it.speaker + ": " + it.text }
                                                 val deviceAction = deviceCommands.execute(userText)
+                                                val useWorkerTeam = TaskComplexityRouter.requiresTeam(userText)
                                                 val localReply = if (deviceAction == null && localEngine.isReady()) {
-                                                    AgentOrchestrator { prompt, system ->
-                                                        localEngine.generate(system + "\n" + prompt)
-                                                    }.run(userText, recentContext, assistantPersona, parallelWorkers = false).displayText()
+                                                    if (useWorkerTeam) {
+                                                        AgentOrchestrator { prompt, system ->
+                                                            localEngine.generate(system + "\n" + prompt)
+                                                        }.run(userText, recentContext, assistantPersona, parallelWorkers = false).displayText()
+                                                    } else {
+                                                        localEngine.generate(
+                                                            "You are BHARAT JARVIS. Answer accurately and practically in the user's language. " +
+                                                                "Assistant persona: " + assistantPersona +
+                                                                "\nRecent conversation context:\n" + recentContext +
+                                                                "\nUser request:\n" + userText
+                                                        )
+                                                    }
                                                 } else null
 
                                                 when {
                                                     deviceAction != null -> deviceAction to false
                                                     !localReply.isNullOrBlank() -> localReply to false
                                                     allowOnlineFallback && configuredBackendUrl.isNotBlank() -> {
-                                                        val onlineReply = AgentOrchestrator { prompt, system ->
-                                                            AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken).chat(prompt, system)
-                                                        }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
+                                                        val client = AgentServerApiClient(configuredBackendUrl, configuredBackendModel, backendToken)
+                                                        val onlineReply = if (useWorkerTeam) {
+                                                            AgentOrchestrator { prompt, system ->
+                                                                client.chat(prompt, system)
+                                                            }.run(userText, recentContext, assistantPersona, parallelWorkers = true).displayText()
+                                                        } else {
+                                                            client.chat(
+                                                                userText + "\n\nRecent conversation context:\n" + recentContext,
+                                                                "You are BHARAT JARVIS. Answer accurately and practically in the user's language. Assistant persona: " + assistantPersona
+                                                            )
+                                                        }
                                                         onlineReply to false
                                                     }
                                                     !allowOnlineFallback && !localEngine.isReady() ->

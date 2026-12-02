@@ -88,8 +88,26 @@ object ModelDownloader {
                     }
                 }
             }
-            target.deleteRecursively()
-            if (!staging.renameTo(target)) throw IOException("Could not install model")
+            // Keep the previous working model until the new directory is in place.
+            // If the final rename fails (e.g. storage pressure or filesystem issue), roll back.
+            val backup = File(target.parentFile, target.name + ".previous")
+            backup.deleteRecursively()
+            val hadPrevious = target.exists()
+            if (hadPrevious && !target.renameTo(backup)) {
+                throw IOException("Could not move the previous model out of the way")
+            }
+            try {
+                if (!staging.renameTo(target)) {
+                    throw IOException("Could not install model")
+                }
+                backup.deleteRecursively()
+            } catch (error: Exception) {
+                if (target.exists()) target.deleteRecursively()
+                if (hadPrevious && backup.exists() && !backup.renameTo(target)) {
+                    throw IOException("New model install failed and previous model could not be restored", error)
+                }
+                throw error
+            }
         } finally {
             staging.deleteRecursively()
         }

@@ -224,6 +224,9 @@ class MainActivity : ComponentActivity() {
                         } else {
                             voiceDraft.value = spoken
                         }
+                        if (preferences.getBoolean("wake_enabled", false)) {
+                            startService(Intent(this@MainActivity, AssistantForegroundService::class.java).setAction(AssistantForegroundService.ACTION_RESUME))
+                        }
                     }
                 }
             }
@@ -285,8 +288,13 @@ class MainActivity : ComponentActivity() {
                             )
                             Button(onClick = {
                                 val intent = Intent(this@MainActivity, AssistantForegroundService::class.java)
-                                if (running) stopService(intent)
-                                else ContextCompat.startForegroundService(this@MainActivity, intent)
+                                if (running) {
+                                    stopService(intent)
+                                    preferences.edit().putBoolean("wake_enabled", false).apply()
+                                } else {
+                                    ContextCompat.startForegroundService(this@MainActivity, intent)
+                                    preferences.edit().putBoolean("wake_enabled", true).apply()
+                                }
                                 running = !running
                             }) { Text(if (running) "सूचना बंद करें" else "सूचना चालू करें") }
                         }

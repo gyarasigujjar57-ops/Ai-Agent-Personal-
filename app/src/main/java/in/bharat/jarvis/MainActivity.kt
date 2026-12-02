@@ -32,6 +32,9 @@ import com.bharat.jarvis.assistant.ChatMessage
 import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
+import com.bharat.jarvis.assistant.ComfyUiVideoEngine
+import androidx.core.content.FileProvider
+import org.json.JSONObject
 import com.bharat.jarvis.assistant.DocumentOcr
 import com.bharat.jarvis.assistant.OfflineHindiSpeechEngine
 import java.io.File
@@ -59,6 +62,34 @@ class MainActivity : ComponentActivity() {
 
     private val pdfStatus = mutableStateOf("PDF OCR अभी इस्तेमाल नहीं हुआ है।")
     private val offlineSpeechStatus = mutableStateOf("Hindi offline speech model अभी डाउनलोड नहीं है।")
+    private val workflowJson = mutableStateOf("")
+    private val workflowName = mutableStateOf("अभी workflow नहीं चुना")
+    private val videoStatus = mutableStateOf("Video generation के लिए अपना ComfyUI API workflow चुनें।")
+    private val videoServerUrl = mutableStateOf("")
+    private val videoPrompt = mutableStateOf("")
+    private val videoPromptNodeId = mutableStateOf("")
+
+    private val workflowPicker = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            lifecycleScope.launch {
+                try {
+                    val json = withContext(Dispatchers.IO) {
+                        contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                            ?: error("Workflow file नहीं पढ़ी जा सकी।")
+                    }
+                    JSONObject(json)
+                    workflowJson.value = json
+                    workflowName.value = uri.lastPathSegment ?: "ComfyUI workflow"
+                    videoStatus.value = "Workflow JSON लोड हो गया। Positive prompt node ID भरकर Generate दबाएँ।"
+                } catch (error: Exception) {
+                    workflowJson.value = ""
+                    videoStatus.value = "Workflow नहीं पढ़ा गया: ${error.message ?: "गलत JSON"}"
+                }
+            }
+        }
+    }
 
     private val modelPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocument()
@@ -269,6 +300,82 @@ class MainActivity : ComponentActivity() {
                                 }
                             )
                         }
+
+                        Text("AI वीडियो — ComfyUI server", style = MaterialTheme.typography.titleSmall)
+                        OutlinedTextField(
+                            value = videoServerUrl.value,
+                            onValueChange = { videoServerUrl.value = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("ComfyUI HTTPS server URL") },
+                            placeholder = { Text("https://your-comfyui-server.example") },
+                            singleLine = true
+                        )
+                        OutlinedButton(
+                            onClick = { workflowPicker.launch(arrayOf("application/json", "text/*", "*/*")) },
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text("ComfyUI API workflow JSON चुनें") }
+                        Text(workflowName.value, style = MaterialTheme.typography.bodySmall)
+                        OutlinedTextField(
+                            value = videoPromptNodeId.value,
+                            onValueChange = { videoPromptNodeId.value = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("Positive prompt node ID") },
+                            placeholder = { Text("उदाहरण: 6") },
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = videoPrompt.value,
+                            onValueChange = { videoPrompt.value = it },
+                            modifier = Modifier.fillMaxWidth(),
+                            label = { Text("वीडियो में क्या बनाना है?") },
+                            minLines = 2,
+                            maxLines = 4
+                        )
+                        Button(
+                            onClick = {
+                                lifecycleScope.launch {
+                                    videoStatus.value = "ComfyUI पर video generation शुरू…"
+                                    try {
+                                        val output = withContext(Dispatchers.IO) {
+                                            val workflow = JSONObject(workflowJson.value)
+                                            val nodeId = videoPromptNodeId.value.trim()
+                                            val prompt = videoPrompt.value.trim()
+                                            if (prompt.isNotBlank()) {
+                                                require(nodeId.isNotBlank()) { "Prompt node ID भरें।" }
+                                                val node = workflow.optJSONObject(nodeId)
+                                                    ?: error("Workflow में node ID $nodeId नहीं मिला।")
+                                                val inputs = node.optJSONObject("inputs")
+                                                    ?: error("इस node में inputs नहीं हैं।")
+                                                inputs.put("text", prompt)
+                                            }
+                                            ComfyUiVideoEngine(this@MainActivity, videoServerUrl.value.trim())
+                                                .generateVideo(workflow.toString())
+                                        }
+                                        val contentUri = FileProvider.getUriForFile(
+                                            this@MainActivity,
+                                            "$packageName.fileprovider",
+                                            output
+                                        )
+                                        val share = Intent(Intent.ACTION_SEND).apply {
+                                            type = when (output.extension.lowercase()) {
+                                                "gif" -> "image/gif"
+                                                "webm" -> "video/webm"
+                                                else -> "video/mp4"
+                                            }
+                                            putExtra(Intent.EXTRA_STREAM, contentUri)
+                                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                        }
+                                        startActivity(Intent.createChooser(share, "Generated video साझा करें"))
+                                        videoStatus.value = "वीडियो बन गया। Share sheet खुली है; पोस्ट करने से पहले स्वयं जाँचें।"
+                                    } catch (error: Exception) {
+                                        videoStatus.value = "वीडियो नहीं बना: ${error.message ?: "अज्ञात त्रुटि"}"
+                                    }
+                                }
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = workflowJson.value.isNotBlank() && videoServerUrl.value.isNotBlank() && videoStatus.value != "ComfyUI पर video generation शुरू…"
+                        ) { Text("ComfyUI से वीडियो बनाएं") }
+                        Text(videoStatus.value, style = MaterialTheme.typography.bodySmall)
 
                         OutlinedButton(
                             onClick = { modelPicker.launch(arrayOf("*/*")) },

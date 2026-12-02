@@ -8,13 +8,15 @@ import org.junit.Test
 class AgentOrchestratorTest {
     @Test
     fun retriesWorkerOnceAfterTransientFailure() = runBlocking {
-        var firstWorkerCall = true
+        var workerCalls = 0
         val orchestrator = AgentOrchestrator { prompt, _ ->
-            if (prompt.startsWith("User request:") && firstWorkerCall) {
-                firstWorkerCall = false
-                error("temporary model error")
+            if (prompt.contains("FOUR WORKER REPORTS:")) {
+                "BOSS final answer"
+            } else {
+                workerCalls += 1
+                if (workerCalls == 1) error("temporary model error")
+                "worker result"
             }
-            if (prompt.startsWith("USER GOAL:")) "BOSS final answer" else "worker result"
         }
 
         val result = orchestrator.run("एक multi-step योजना बनाओ", "", "JARVIS", parallelWorkers = false)
@@ -28,10 +30,26 @@ class AgentOrchestratorTest {
         assertTrue(result.displayText().contains("2 प्रयास"))
     }
 
+
+    @Test
+    fun preservesWorkerResultsWhenBossSynthesisThrows() = runBlocking {
+        val orchestrator = AgentOrchestrator { prompt, _ ->
+            if (prompt.contains("FOUR WORKER REPORTS:")) error("boss unavailable")
+            "worker result"
+        }
+
+        val result = orchestrator.run("एक multi-step योजना बनाओ", "", "JARVIS", parallelWorkers = false)
+
+        assertTrue(result.workers.all { it.succeeded })
+        assertTrue(result.answer.contains("BOSS synthesis असफल रहा"))
+        assertTrue(result.answer.contains("ARYA: worker result"))
+        assertTrue(result.answer.contains("LEKH: worker result"))
+    }
+
     @Test
     fun marksWorkerFailedAfterTwoEmptyReplies() = runBlocking {
         val orchestrator = AgentOrchestrator { prompt, _ ->
-            if (prompt.startsWith("USER GOAL:")) "BOSS reviewed partial reports" else "   "
+            if (prompt.contains("FOUR WORKER REPORTS:")) "BOSS reviewed partial reports" else "   "
         }
 
         val result = orchestrator.run("एक multi-step योजना बनाओ", "", "JARVIS", parallelWorkers = false)

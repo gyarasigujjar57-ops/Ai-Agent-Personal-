@@ -1,34 +1,39 @@
 # Feature status
 
-| Feature | Status |
-|---|---|
-| Android app shell | Starter Android app with a single chat screen |
-| Zero-cost policy | No paid API key, paid server, or subscription is required by the app. No third-party free cloud inference endpoint is preconfigured; online inference requires a server URL supplied by the user and may have its own costs/limits. |
-| Offline-first routing | Online fallback disabled by default; local GGUF model preferred |
-| Local LLM | User can select a GGUF file, copy it into app storage, load it, and restore the last selected path. A compatible model file is not bundled; download size, license, RAM use, and speed depend on the chosen model/device. |
-| Chat history | SQLite stores conversations locally on the device; user can export a text copy or clear all history after confirmation |
-| Device clock | Exact Hindi/English time and date commands use the local device clock; no network needed |
-| Memory retrieval | Recent messages plus simple keyword search are added to the local model prompt; not semantic/vector memory |
-| Hindi voice input | In addition to Android system speech recognition, an optional sherpa-onnx IndicConformer Hindi model can be downloaded once and used for local push-to-talk transcription. Requires model download first and microphone permission. Not yet runtime-tested. |
-| Hindi spoken replies | Android TextToSpeech output toggle is implemented; offline voice depends on the installed Hindi TTS voice |
-| Background status notification | User-started foreground service currently keeps only a persistent status notification; it does not listen continuously or run an autonomous assistant loop |
-| Device shortcuts | Opens Android Settings, Wi-Fi/Bluetooth settings, camera intent, dialer, YouTube, Instagram, WhatsApp, Gmail, and Calendar when installed |
-| Share to BHARAT JARVIS | Android share target accepts user-selected plain text/URLs from another app and places it in the chat draft; it does not read private app data |
-| Image/PDF OCR | Bundled ML Kit Latin + Devanagari OCR reads selected images locally; Android PdfRenderer processes up to 25 selected PDF pages sequentially and places extracted text into the editable draft. Not yet tested on physical devices or on scanned/large PDFs. |
-| Consequential actions | Calls are handed to the dialer; no silent calls, message sending, posting, payments, or form submissions |
-| Optional agent server client | OpenAI-compatible model-listing and chat client; requires a separately hosted compatible server. This is not a free API or a bundled server. |
-| OpenClaw / Hermes | Not bundled; requires separate hosting and secure configuration |
-| LiveKit | Removed from Android dependencies because no end-to-end LiveKit voice feature is implemented |
-| Offline Hindi speech recognition | sherpa-onnx 2.0.3 AAR is downloaded and SHA-256 verified by CI; user can download the public IndicConformer Hindi model once (~190 MB) and then use an 8-second push-to-talk transcription locally. No wake-word or background recording. Not yet runtime-tested. |
-| Wake word | Not implemented |
-| JARVIS / MAYA dual persona | Two response-style labels in UI; not independent agents |
-| Accessibility screen text | User-initiated read command is implemented through an Android AccessibilityService adapted from the MIT-licensed Open Jarvis project; the user must enable it in Android Settings. It skips password fields and does not click, type, monitor, or send actions. Not yet runtime-tested. |
-| Email / calendar account access | Not connected to account APIs |
-| WhatsApp message access | Not connected; no private-chat bypass |
-| Form/document assistant | OCR, document parsing, eligibility checks, website adapters, and form filling not implemented |
-| Image/video generation | Not connected; high-quality generation needs a separate capable runtime/GPU backend |
-| Network policy | Offline-first; online fallback is opt-in |
-| Open-source source map | Aether, ADK Kotlin, Paperclip, Nyral and Open-Jarvis pinned as Git submodules; CI now checks them out recursively. Their runtimes are not yet integrated into the APK. |\n| Gemini API | Removed from app UI, routing and source; no Gemini key is required or used. |\n| APK build | CI build runs on every push; success must be verified per commit. |
-| Real-device validation | Pending; CI success does not prove runtime behavior on the phone |
+Status labels: **Coded** = source exists; **CI passed** = current workflow built/tested it; **Device tested** = exercised on a real Android phone; **Verified** = full user flow confirmed. These are not interchangeable.
 
-A dependency, placeholder, or API client does not count as a completed end-to-end feature. Mark a feature complete only after its user-facing flow and a real test succeed.
+| Feature | Current evidence and honest status |
+|---|---|
+| Android app shell | **Coded / CI built.** Kotlin + Jetpack Compose app, package `com.bharat.jarvis`; current UI is still chat/settings-oriented, not the finished voice-first experience. |
+| Zero-cost policy | **Coded.** No paid API or server is preconfigured. Local GGUF and optional user-configured OpenAI-compatible endpoint; external services may have their own limits/costs. |
+| Offline-first routing | **Coded.** Local model preferred; online fallback is opt-in and requires a configured endpoint. |
+| Local LLM | **Coded, device unverified.** Llamatik/llama.cpp adapter and GGUF file picker exist. No model is bundled; compatible model, RAM, storage and speed depend on the phone/model. |
+| Chat history | **Coded, device unverified.** SQLite-backed local history, task records, export and clear flows exist. |
+| Memory retrieval | **Partial.** Recent messages + keyword search; not semantic/vector memory or an approved long-term profile. |
+| Hindi voice input | **Partial.** Android speech recognizer and optional downloadable sherpa-onnx IndicConformer Hindi transcription path exist. Model/runtime behaviour not verified on target phone. |
+| Spoken replies | **Coded, device unverified.** Android TextToSpeech with Hindi locale; voice quality/offline availability depends on installed Android TTS voice. |
+| Wake-word detection | **Coded, device unverified.** User-started visible microphone foreground service, sherpa-onnx keyword spotter and downloadable wake model for “Hey Jarvis”. Requires microphone permission and an explicit user start. Battery/background reliability not tested. |
+| Wake-to-command handoff | **Partial.** Wake event opens Android speech recognition with Hindi/offline preference. Recognized text is placed into the editable draft; user still reviews and taps Send. This is not a fully hands-free command loop. |
+| Background operation | **Partial.** Foreground microphone service and persistent stop-listening notification are coded. Android/OEM lifecycle, reboot recovery and battery behaviour are not device-tested. |
+| Barge-in / interruption | **Partial source capability.** VoiceInput contains echo/barge-in support, but it is not proven as a complete end-user speech playback loop in this app. |
+| Device shortcuts | **Coded, device unverified.** Opens supported Android settings and installed apps through intents; this is not unrestricted phone control. |
+| Share to JARVIS | **Coded, device unverified.** Receives user-selected plain text/URLs through Android share intent. |
+| Screen reading | **Coded, device unverified.** User-enabled AccessibilityService reads visible screen text on request and skips password fields; it does not secretly monitor private chats or bypass security. |
+| Image/PDF OCR | **Partial.** ML Kit Latin + Devanagari OCR and Android PdfRenderer (up to 25 pages) feed editable text into chat. Not tested across real document samples/devices. |
+| BOSS + ARYA/VEER/TARA/LEKH | **Coded, limited.** Four general-purpose worker prompts can run concurrently online; local mode runs sequentially. All workers share one configured model, not four independent models. |
+| Agent task history | **Partial.** SQLite task records and interrupted-task marking exist; robust resume/recovery, conflict control and long-running queue are not complete. |
+| Email/calendar | **Not integrated end-to-end.** Current device intents can open apps/compose supported native flows; no authorized Gmail/Calendar account connector is implemented. |
+| YouTube/Instagram publishing | **Not integrated end-to-end.** Client/connector source exists but OAuth lifecycle, media upload, confirmation flow and real test are incomplete. |
+| Video generation | **Partial connector only.** ComfyUI client requires a separately hosted server, workflow, models and compute; no on-device generation. |
+| Government forms | **Not implemented end-to-end.** OCR exists, but official portal adapters, eligibility engine, master profile, confidence matching and safe form workflow are missing. |
+| Open-source runtime integrations | **Partial.** Llamatik and sherpa-onnx are in the Android dependency/build path; selected upstream voice/accessibility code is adapted. Five other projects are pinned as submodule source references only, not active APK runtimes. |
+| Real-device validation | **Pending.** No confirmed physical-phone test for wake word, local model, OCR, accessibility, agent concurrency, battery or interruption. |
+| CI | **CI build/test workflow exists.** Re-check the latest run for each commit; a successful build is not a phone test or release certification. |
+
+## Important implementation boundaries
+
+- A dependency, submodule, placeholder, prompt, or API client does not count as an end-to-end feature.
+- Never label source-only, CI-built, device-tested and verified features as the same status.
+- Consequential actions (send, publish, delete, pay, submit) require a visible user confirmation.
+- Phone control remains limited by Android permissions, system UI and app security boundaries.
+- Keep the 190-point master blueprint as the product requirement list; this file records current evidence, not an inflated completion percentage.

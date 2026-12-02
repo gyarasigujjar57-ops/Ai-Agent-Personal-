@@ -10,6 +10,22 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLEncoder
 
+internal fun validateComfyUiServerUrl(serverBaseUrl: String): java.net.URI {
+    val uri = try { java.net.URI(serverBaseUrl.trim()) } catch (_: Exception) {
+        throw IllegalArgumentException("ComfyUI server URL सही नहीं है।")
+    }
+    require(uri.isAbsolute && !uri.host.isNullOrBlank() && uri.userInfo == null &&
+        uri.query == null && uri.fragment == null) {
+        "ComfyUI URL में सही host होना चाहिए; username, password, query या fragment न रखें।"
+    }
+    require(uri.scheme.equals("https", ignoreCase = true) ||
+        (uri.scheme.equals("http", ignoreCase = true) &&
+            (uri.host == "127.0.0.1" || uri.host.equals("localhost", true) || uri.host == "10.0.2.2"))) {
+        "दूरस्थ ComfyUI server के लिए HTTPS आवश्यक है। HTTP केवल local development पर स्वीकार है।"
+    }
+    return uri
+}
+
 /**
  * Connects the Android app to a user-managed ComfyUI server.
  * Model weights and GPU compute stay on that server; this app does not pretend
@@ -23,19 +39,7 @@ class ComfyUiVideoEngine(
         workflowJson: String,
         timeoutMs: Long = 30L * 60L * 1000L
     ): File {
-        val serverUri = try { java.net.URI(serverBaseUrl.trim()) } catch (_: Exception) {
-            throw IllegalArgumentException("ComfyUI server URL सही नहीं है।")
-        }
-        require(serverUri.isAbsolute && !serverUri.host.isNullOrBlank() &&
-            serverUri.userInfo == null && serverUri.query == null && serverUri.fragment == null) {
-            "ComfyUI URL में सही host होना चाहिए; username, password, query या fragment न रखें।"
-        }
-        require(serverUri.scheme.equals("https", ignoreCase = true) ||
-            (serverUri.scheme.equals("http", ignoreCase = true) &&
-                (serverUri.host == "127.0.0.1" || serverUri.host.equals("localhost", true) ||
-                    serverUri.host == "10.0.2.2"))) {
-            "दूरस्थ ComfyUI server के लिए HTTPS आवश्यक है। HTTP केवल local development पर स्वीकार है।"
-        }
+        validateComfyUiServerUrl(serverBaseUrl)
         val workflow = JSONObject(workflowJson)
         val promptId = withContext(Dispatchers.IO) {
             val body = JSONObject().put("prompt", workflow).toString()

@@ -22,10 +22,19 @@ class AgentServerApiClient(
 
     init {
         require(model.isNotBlank()) { "मॉडल नाम आवश्यक है।" }
-        val uri = URI(root)
-        require(uri.scheme == "https" || (uri.scheme == "http" &&
-            (uri.host == "localhost" || uri.host == "127.0.0.1"))) {
-            "दूरस्थ एजेंट सर्वर के लिए HTTPS आवश्यक है।"
+        val uri = try { URI(root) } catch (_: Exception) {
+            throw IllegalArgumentException("एजेंट सर्वर URL सही नहीं है।")
+        }
+        require(uri.isAbsolute && !uri.host.isNullOrBlank()) {
+            "एजेंट सर्वर URL में सही host होना चाहिए।"
+        }
+        require(uri.userInfo == null && uri.query == null && uri.fragment == null) {
+            "URL में username, password, query या fragment न रखें।"
+        }
+        require(uri.scheme.equals("https", ignoreCase = true) ||
+            (uri.scheme.equals("http", ignoreCase = true) &&
+                (uri.host.equals("localhost", ignoreCase = true) || uri.host == "127.0.0.1"))) {
+            "दूरस्थ एजेंट सर्वर के लिए HTTPS आवश्यक है। HTTP केवल localhost पर स्वीकार है।"
         }
     }
 

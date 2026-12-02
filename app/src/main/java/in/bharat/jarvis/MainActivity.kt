@@ -61,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private var launchWakeCapture: (() -> Unit)? = null
     private var wakeCapturePending = false
     private var speakNextReply = false
+    private var resumeWakeAfterReply = false
     private lateinit var deviceCommands: DeviceCommandHandler
     private val ocrDraft = mutableStateOf("")
     private val ocrStatus = mutableStateOf("दस्तावेज़ OCR अभी इस्तेमाल नहीं हुआ है।")
@@ -782,6 +783,15 @@ class MainActivity : ComponentActivity() {
                                             speakNextReply = false
                                             speechOutput?.speak(reply, TextToSpeech.QUEUE_FLUSH, null, "jarvis-reply")
                                         }
+                                        if (resumeWakeAfterReply) {
+                                            resumeWakeAfterReply = false
+                                            if (preferences.getBoolean("wake_enabled", false)) {
+                                                startService(
+                                                    Intent(this@MainActivity, AssistantForegroundService::class.java)
+                                                        .setAction(AssistantForegroundService.ACTION_RESUME)
+                                                )
+                                            }
+                                        }
                                         sending = false
                                     }
                                 }
@@ -836,13 +846,8 @@ class MainActivity : ComponentActivity() {
         speakNextReply = true
         voiceDraft.value = command
         voiceAutoSubmit.value = true
-        // The user explicitly enabled wake listening; resume the visible service after capture.
-        if (getSharedPreferences("jarvis_connections", MODE_PRIVATE).getBoolean("wake_enabled", false)) {
-            startService(
-                Intent(this, AssistantForegroundService::class.java)
-                    .setAction(AssistantForegroundService.ACTION_RESUME)
-            )
-        }
+        // Resume only after the assistant has processed and spoken this captured command.
+        resumeWakeAfterReply = true
     }
 
     private fun sharedTextFrom(source: Intent?): String? {

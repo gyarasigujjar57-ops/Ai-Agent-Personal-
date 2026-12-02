@@ -16,10 +16,17 @@ data class AgentOrchestrationResult(
     val workers: List<AgentWorkerReport>,
     val executionMode: String
 ) {
-    fun displayText(): String = answer + "\n\n" +
-        "BOSS निगरानी: 4 workers के काम की जाँच हुई।\n" +
-        workers.joinToString("\n") { "${it.agent}: ${it.assignment}" } +
-        "\nMode: " + executionMode
+    fun displayText(): String {
+        val successful = workers.count { !it.result.startsWith("इस worker का प्रयास पूरा नहीं हुआ:") }
+        return answer + "\n\n" +
+            "BOSS रिपोर्ट: ${successful}/4 worker प्रयासों से जवाब मिला।\n" +
+            workers.joinToString("\n") { report ->
+                val state = if (report.result.startsWith("इस worker का प्रयास पूरा नहीं हुआ:")) "असफल" else "रिपोर्ट मिली"
+                "${report.agent} ($state): ${report.assignment}"
+            } +
+            "\nMode: " + executionMode +
+            "\nपारदर्शिता: चारों worker calls इसी configured AI model का उपयोग करते हैं; ये अलग-अलग स्वतंत्र AI models नहीं हैं।"
+    }
 }
 
 /**

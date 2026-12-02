@@ -37,3 +37,12 @@ Status labels: **Coded** = source exists; **CI passed** = current workflow built
 - Consequential actions (send, publish, delete, pay, submit) require a visible user confirmation.
 - Phone control remains limited by Android permissions, system UI and app security boundaries.
 - Keep the 190-point master blueprint as the product requirement list; this file records current evidence, not an inflated completion percentage.
+
+
+## Re-audit — 2026-12-02 (commit 096d26429c9339ae0d52b261755eb8ab0a74aba7)
+
+- Latest CI workflow completed successfully for commit `096d26429c9339ae0d52b261755eb8ab0a74aba7`: unit tests, Android debug APK build, and artifact upload passed.
+- Wake-word service and Hindi offline command-capture path are now present in source. Hindi capture uses a basic RMS-energy pause detector: it waits up to 8 seconds for speech, ends after approximately 1.3 seconds of detected silence, and has a 60-second safety cap. This is not neural VAD and is not yet validated on the target phone.
+- The wake-to-command flow now auto-submits recognized Hindi command text and speaks the response in the implemented path. Runtime correctness, TTS echo handling, battery use, service recovery, and Android OEM restrictions remain unverified on a physical phone.
+- The latest successful CI build is still a debug APK, not a release-signed package.
+- Do not increase the number of fully verified blueprint points based on CI alone. Device-tested and end-to-end verified counts remain unconfirmed until the user runs the test matrix on a physical phone.

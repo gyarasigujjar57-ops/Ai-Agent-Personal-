@@ -7,7 +7,9 @@ import kotlinx.coroutines.coroutineScope
 data class AgentWorkerReport(
     val agent: String,
     val assignment: String,
-    val result: String
+    val result: String,
+    val attempts: Int,
+    val succeeded: Boolean
 )
 
 data class AgentOrchestrationResult(
@@ -17,12 +19,12 @@ data class AgentOrchestrationResult(
     val executionMode: String
 ) {
     fun displayText(): String {
-        val successful = workers.count { !it.result.startsWith("इस worker का प्रयास पूरा नहीं हुआ:") }
+        val successful = workers.count { it.succeeded }
         return answer + "\n\n" +
             "BOSS रिपोर्ट: ${successful}/4 worker प्रयासों से जवाब मिला।\n" +
             workers.joinToString("\n") { report ->
-                val state = if (report.result.startsWith("इस worker का प्रयास पूरा नहीं हुआ:")) "असफल" else "रिपोर्ट मिली"
-                "${report.agent} ($state): ${report.assignment}"
+                val state = if (report.succeeded) "सफल" else "असफल"
+                "${report.agent} ($state, ${report.attempts} प्रयास): ${report.assignment}"
             } +
             "\nMode: " + executionMode +
             "\nपारदर्शिता: चारों worker calls इसी configured AI model का उपयोग करते हैं; ये अलग-अलग स्वतंत्र AI models नहीं हैं।"
@@ -137,15 +139,27 @@ class AgentOrchestrator(
             Do not help with unauthorized access or covert monitoring.
             External actions require explicit user confirmation. Persona: $persona
         """.trimIndent()
-        return try {
-            val prompt = "User request:\n$request\n\nShared memory:\n$memory\n\nYour task:\n$assignment"
-            AgentWorkerReport(worker.name, assignment, invokeModel(prompt, system))
-        } catch (error: Exception) {
-            AgentWorkerReport(
-                worker.name,
-                assignment,
-                "इस worker का प्रयास पूरा नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}"
-            )
+        val prompt = "User request:\n$request\n\nShared memory:\n$memory\n\nYour task:\n$assignment"
+        var lastError = "खाली जवाब मिला।"
+        repeat(2) { attempt ->
+            try {
+                val retryNote = if (attempt == 0) "" else
+                    "\\n\\nयह दूसरा और अंतिम प्रयास है। पहले प्रयास में उपयोगी जवाब नहीं मिला। अब संक्षिप्त, पूरा और ठोस जवाब दें; अनुमान को तथ्य न बताएं।"
+                val result = invokeModel(prompt + retryNote, system).trim()
+                if (result.isNotBlank()) {
+                    return AgentWorkerReport(worker.name, assignment, result, attempt + 1, true)
+                }
+                lastError = "मॉडल ने खाली जवाब दिया।"
+            } catch (error: Exception) {
+                lastError = error.message?.take(500)?.ifBlank { "अज्ञात त्रुटि" } ?: "अज्ञात त्रुटि"
+            }
         }
+        return AgentWorkerReport(
+            worker.name,
+            assignment,
+            "इस worker का प्रयास पूरा नहीं हुआ: $lastError",
+            attempts = 2,
+            succeeded = false
+        )
     }
 }

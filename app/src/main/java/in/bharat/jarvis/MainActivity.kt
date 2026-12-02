@@ -496,7 +496,7 @@ class MainActivity : ComponentActivity() {
                                                             "समय: " + java.text.DateFormat.getDateTimeInstance().format(java.util.Date(task.updatedAt)),
                                                             style = MaterialTheme.typography.labelSmall
                                                         )
-                                                        if (task.status == "failed" || task.status == "cancelled") {
+                                                        if (task.status == "failed" || task.status == "cancelled" || task.status == "interrupted") {
                                                             TextButton(onClick = {
                                                                 draft = task.request
                                                                 showTaskHistoryDialog = false
@@ -627,7 +627,7 @@ class MainActivity : ComponentActivity() {
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = when (task.status) {
                                                         "completed" -> MaterialTheme.colorScheme.primary
-                                                        "failed", "cancelled" -> MaterialTheme.colorScheme.error
+                                                        "failed", "cancelled", "interrupted" -> MaterialTheme.colorScheme.error
                                                         else -> MaterialTheme.colorScheme.onSurfaceVariant
                                                     }
                                                 )

@@ -18,6 +18,7 @@ class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarv
                 created_at INTEGER NOT NULL
             )
         """.trimIndent())
+        createAgentTasksTable(db)
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {

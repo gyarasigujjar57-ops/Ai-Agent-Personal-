@@ -56,8 +56,11 @@ class MainActivity : ComponentActivity() {
     private var speechOutput: TextToSpeech? = null
     private var pendingExportText: String = ""
     private val voiceDraft = mutableStateOf("")
+    private val voiceAutoSubmit = mutableStateOf(false)
     private val incomingShare = mutableStateOf("")
     private var launchWakeCapture: (() -> Unit)? = null
+    private var wakeCapturePending = false
+    private var speakNextReply = false
     private lateinit var deviceCommands: DeviceCommandHandler
     private val ocrDraft = mutableStateOf("")
     private val ocrStatus = mutableStateOf("दस्तावेज़ OCR अभी इस्तेमाल नहीं हुआ है।")
@@ -217,6 +220,11 @@ class MainActivity : ComponentActivity() {
             if (result.resultCode == RESULT_OK) {
                 val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
                 if (spoken.isNotBlank()) {
+                    if (wakeCapturePending) {
+                        wakeCapturePending = false
+                        speakNextReply = true
+                        voiceAutoSubmit.value = true
+                    }
                     lifecycleScope.launch {
                         val deviceReply = withContext(Dispatchers.IO) { deviceCommands.execute(spoken) }
                         if (deviceReply != null) {
@@ -232,6 +240,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         launchWakeCapture = {
+            wakeCapturePending = true
             val wakeIntent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "hi-IN")
@@ -243,6 +252,7 @@ class MainActivity : ComponentActivity() {
             try {
                 speechInput.launch(wakeIntent)
             } catch (_: ActivityNotFoundException) {
+                wakeCapturePending = false
                 backendStatus.value = "इस फोन में Speech Recognition सेवा उपलब्ध नहीं है।"
             }
         }
@@ -681,7 +691,7 @@ class MainActivity : ComponentActivity() {
                             maxLines = 4
                         )
                         Button(
-                            onClick = {
+                            val sendMessage: () -> Unit = {
                                 val userText = draft.trim()
                                 if (userText.isNotEmpty() && !sending) {
                                     val userId = memory.add("आप", userText)
@@ -767,10 +777,19 @@ class MainActivity : ComponentActivity() {
                                         sending = false
                                     }
                                 }
-                            },
+                            }
+                        Button(
+                            onClick = sendMessage,
                             modifier = Modifier.fillMaxWidth(),
                             enabled = draft.isNotBlank() && !sending
                         ) { Text(if (sending) "जवाब तैयार हो रहा है…" else "भेजें") }
+
+                        LaunchedEffect(voiceAutoSubmit.value, draft, sending) {
+                            if (voiceAutoSubmit.value && draft.isNotBlank() && !sending) {
+                                voiceAutoSubmit.value = false
+                                sendMessage()
+                            }
+                        }
 
                         Text(
                             "डिफ़ॉल्ट: ऑफलाइन GGUF AI। ऑनलाइन सर्वर केवल ऊपर अनुमति चालू करने पर fallback बनेगा।",

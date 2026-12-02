@@ -250,3 +250,12 @@ Android package: `com.bharat.jarvis`
 6. Do not claim completion from source files alone.
 7. Update this blueprint's current implementation snapshot and status matrix after verified changes.
 8. Deliver an APK only after the build artifact is confirmed; label its exact tested scope.
+
+
+## Session audit addendum — 2026-12-02
+
+Latest repository head at audit start: `096d26429c9339ae0d52b261755eb8ab0a74aba7`. The latest CI run for this commit completed successfully: unit tests, debug APK build, and artifact upload passed. The build is not a release-signed APK and no physical-device test is recorded.
+
+Voice implementation update: user-started visible microphone foreground service, sherpa-onnx Hey Jarvis keyword spotting, Hindi offline ASR download path, command capture with basic RMS pause detection, command auto-submit, and spoken response are present in source. Capture waits up to 8 seconds for speech, ends after about 1.3 seconds of detected silence, and has a 60-second cap. This is simple energy-based silence detection, not a robust neural VAD. Wake-word reliability, ASR accuracy, TTS echo/barge-in, battery use, background lifecycle, and OEM behaviour remain device-unverified.
+
+The previous snapshot's wording that wake word was not implemented is superseded by this addendum. All status labels remain conservative: CI success does not count as real-phone testing. Do not claim all 190 requirements are complete. Continue with small, buildable integrations; prioritize existing open-source libraries already in the runtime path (Llamatik and sherpa-onnx) and only add another upstream runtime after verifying Android compatibility, license, dependency footprint, and a real user-flow integration.

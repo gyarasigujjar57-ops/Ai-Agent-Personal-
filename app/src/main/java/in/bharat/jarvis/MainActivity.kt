@@ -33,6 +33,7 @@ import com.bharat.jarvis.assistant.ChatMessage
 import com.bharat.jarvis.assistant.AssistantForegroundService
 import com.bharat.jarvis.assistant.LlamatikLocalEngine
 import com.bharat.jarvis.assistant.AgentServerApiClient
+import com.bharat.jarvis.assistant.ConversationStyle
 import com.bharat.jarvis.assistant.ComfyUiVideoEngine
 import androidx.core.content.FileProvider
 import org.json.JSONObject

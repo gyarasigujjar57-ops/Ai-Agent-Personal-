@@ -47,5 +47,6 @@ dependencies {
     implementation("com.llamatik:sdk:2.2.2")
     implementation(files("libs/sherpa-onnx-2.0.3.aar"))
 
+    testImplementation("junit:junit:4.13.2")
     debugImplementation("androidx.compose.ui:ui-tooling")
 }

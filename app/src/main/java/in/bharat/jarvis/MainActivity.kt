@@ -693,8 +693,10 @@ class MainActivity : ComponentActivity() {
                                                         }
                                                         onlineReply to false
                                                     }
+                                                    !localEngine.isReady() && allowOnlineFallback && configuredBackendUrl.isBlank() ->
+                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन fallback के लिए सर्वर URL भी नहीं दिया गया। इसलिए AI काम पूरा नहीं हुआ। यह ऐप कोई paid API अपने-आप इस्तेमाल नहीं करेगा।" to true
                                                     !allowOnlineFallback && !localEngine.isReady() ->
-                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन अनुमति बंद है। इसलिए यह काम पूरा नहीं हुआ। GGUF मॉडल चुनें या ऑनलाइन fallback की अनुमति दें।" to true
+                                                        "ऑफलाइन AI मॉडल लोड नहीं है और ऑनलाइन अनुमति बंद है। इसलिए यह काम पूरा नहीं हुआ। GGUF मॉडल चुनें या किसी अपने/मुफ्त सर्वर को स्पष्ट रूप से configure करें।" to true
                                                     else -> router.respond(userText).text to false
                                                 }
                                             }

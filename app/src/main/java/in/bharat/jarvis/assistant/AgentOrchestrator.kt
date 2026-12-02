@@ -4,7 +4,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 
-data class AgentWorkerReport(val agent: String, val assignment: String, val result: String)
+data class AgentWorkerReport(
+    val agent: String,
+    val assignment: String,
+    val result: String
+)
 
 data class AgentOrchestrationResult(
     val answer: String,
@@ -13,67 +17,128 @@ data class AgentOrchestrationResult(
     val executionMode: String
 ) {
     fun displayText(): String = answer + "\n\n" +
-        "BOSS ने काम बाँटा: " + workers.joinToString { "${it.agent} — ${it.assignment}" } +
-        " (" + executionMode + ")"
+        "BOSS निगरानी: 4 workers के काम की जाँच हुई।\n" +
+        workers.joinToString("\n") { "${it.agent}: ${it.assignment}" } +
+        "\nMode: " + executionMode
 }
 
+/**
+ * BOSS owns planning, delegation, quality review and final synthesis.
+ * ARYA, VEER, TARA and LEKH are general-purpose workers, not fixed-role bots.
+ * Their perspective changes per request; any worker may handle any kind of task.
+ */
 class AgentOrchestrator(
     private val invokeModel: suspend (prompt: String, systemPrompt: String) -> String
 ) {
-    private data class Worker(val name: String, val keywords: List<String>, val assignment: String)
+    private data class Worker(val name: String)
 
     private val workers = listOf(
-        Worker("ARYA", listOf("research", "जानकारी", "तथ्य", "खोज", "compare", "तुलना"), "तथ्य और जानकारी जाँचो"),
-        Worker("VEER", listOf("device", "फोन", "android", "app", "खोल", "control", "तकनीकी", "code"), "तकनीकी और डिवाइस-कदम जाँचो"),
-        Worker("TARA", listOf("plan", "योजना", "कैसे", "steps", "समाधान", "strategy", "बनाओ"), "योजना और काम के चरण बनाओ"),
-        Worker("LEKH", listOf("लिख", "draft", "email", "message", "content", "script", "लेख"), "लेखन और स्पष्ट प्रस्तुति तैयार करो"),
-        Worker("KAVACH", listOf("safe", "सुरक्षा", "privacy", "permission", "खतरा", "verify", "कानून", "सही"), "सुरक्षा, अनुमति और जोखिम जाँचो")
+        Worker("ARYA"),
+        Worker("VEER"),
+        Worker("TARA"),
+        Worker("LEKH")
     )
 
-    suspend fun run(userRequest: String, sharedMemory: String, persona: String, parallelWorkers: Boolean): AgentOrchestrationResult {
+    suspend fun run(
+        userRequest: String,
+        sharedMemory: String,
+        persona: String,
+        parallelWorkers: Boolean
+    ): AgentOrchestrationResult {
         require(userRequest.isNotBlank()) { "खाली अनुरोध को एजेंट नहीं सौंप सकते।" }
-        val normalized = userRequest.lowercase()
-        val ranked = workers.map { worker -> worker to worker.keywords.count { normalized.contains(it.lowercase()) } }
-            .sortedByDescending { it.second }
-        val selected = ranked.filter { it.second > 0 }.take(3).map { it.first }
-            .ifEmpty { listOf(workers[0], workers[2]) }
         val memory = sharedMemory.takeLast(6000)
+
+        // BOSS dynamically frames the same user goal from four complementary angles.
+        val assignments = listOf(
+            "पूरे अनुरोध को हल करो। सबसे उपयोगी समाधान और जरूरी काम निकालो।",
+            "उसी अनुरोध को स्वतंत्र रूप से पूरा करने का तरीका दो; किसी भी domain तक सीमित मत रहो।",
+            "समाधान को आगे बढ़ाओ: छूटे हुए हिस्से, dependencies और practical details पहचानो।",
+            "स्वतंत्र जाँच करो: गलत धारणाएँ, जोखिम, अधूरे चरण और बेहतर विकल्प बताओ।"
+        )
+
         val reports = if (parallelWorkers) {
             coroutineScope {
-                selected.map { worker -> async { executeWorker(worker, userRequest, memory, persona) } }.awaitAll()
+                workers.mapIndexed { index, worker ->
+                    async { executeWorker(worker, assignments[index], userRequest, memory, persona) }
+                }.awaitAll()
             }
         } else {
-            selected.map { worker -> executeWorker(worker, userRequest, memory, persona) }
+            workers.mapIndexed { index, worker ->
+                executeWorker(worker, assignments[index], userRequest, memory, persona)
+            }
         }
+
         val workerNotes = reports.joinToString("\n\n") {
-            "${it.agent} (${it.assignment}):\n${it.result}"
+            "${it.agent} — ${it.assignment}\n${it.result}"
         }
         val bossSystem = """
-            You are BOSS, coordinator of a personal AI assistant.
-            Merge worker reports into one accurate Hindi/Hinglish answer.
-            Resolve contradictions, state uncertainty, and never claim an external action happened
-            unless a connected tool confirms it. Ask before sending, posting, paying, deleting,
-            or submitting anything. Do not invent research or tool execution.
-            Workers are independent task contexts using the same configured model runtime,
-            not separate foundation models. Assistant persona: $persona
+            You are BOSS, the supervisor and final decision-maker of a personal AI agent.
+            You are responsible for monitoring all four general-purpose workers.
+            They are not tied to fixed job categories; any worker can solve any user task.
+            Compare all reports, detect errors, contradictions, unsupported claims and missing steps.
+            If reports disagree, prefer verifiable facts and clearly state uncertainty.
+            Do not say a task was completed unless a connected tool confirms it.
+            For external actions such as posting, sending, purchases, payments, deletion or submission,
+            prepare the action and request the user's explicit final confirmation.
+            Do not claim tools, internet research, phone control or media generation that did not run.
+            Give one complete practical Hindi/Hinglish answer. Assistant persona: $persona
         """.trimIndent()
+
         val finalAnswer = invokeModel(
-            "User request:\n$userRequest\n\nShared conversation memory:\n$memory\n\nWorker reports:\n$workerNotes\n\nGive the final answer.",
+            """
+            USER GOAL:
+            $userRequest
+
+            SHARED CONVERSATION MEMORY:
+            $memory
+
+            FOUR WORKER REPORTS:
+            $workerNotes
+
+            BOSS SUPERVISION CHECKLIST:
+            1. Check every report for factual or logical mistakes.
+            2. Identify missing tasks and dependencies.
+            3. Resolve contradictions; do not hide uncertainty.
+            4. Combine useful work into one complete result.
+            5. Clearly distinguish completed actions from proposed actions.
+            """.trimIndent(),
             bossSystem
         )
-        return AgentOrchestrationResult(finalAnswer, "BOSS", reports, if (parallelWorkers) "parallel" else "sequential-offline")
+
+        return AgentOrchestrationResult(
+            answer = finalAnswer,
+            coordinator = "BOSS",
+            workers = reports,
+            executionMode = if (parallelWorkers) "parallel-online" else "sequential-offline"
+        )
     }
 
-    private suspend fun executeWorker(worker: Worker, request: String, memory: String, persona: String): AgentWorkerReport {
+    private suspend fun executeWorker(
+        worker: Worker,
+        assignment: String,
+        request: String,
+        memory: String,
+        persona: String
+    ): AgentWorkerReport {
         val system = """
-            You are ${worker.name}, an independent worker agent.
-            Current assignment: ${worker.assignment}.
-            Work only on your assigned angle. Return concise findings, practical next steps,
-            and explicit unknowns. Do not claim to have used tools or changed the phone.
-            Do not assist unauthorized account access or covert monitoring.
-            External actions require the user's confirmation. Assistant persona: $persona
+            You are ${worker.name}, a general-purpose worker in a personal AI agent.
+            You are NOT restricted to a fixed specialty. You may research, plan, write,
+            code, analyze, organize or help with any task the user requests.
+            Your current perspective for this task: $assignment
+            Work on the complete user goal from that perspective. Be accurate and practical.
+            State unknowns. Never pretend to have used a tool or changed a device/account.
+            Do not help with unauthorized access or covert monitoring.
+            External actions require explicit user confirmation. Persona: $persona
         """.trimIndent()
-        val prompt = "User request:\n$request\n\nShared memory (read-only):\n$memory\n\nComplete your assignment."
-        return AgentWorkerReport(worker.name, worker.assignment, invokeModel(prompt, system))
+        return try {
+            val prompt = "User request:\n$request\n\nShared memory:\n$memory\n\nYour task:\n$assignment"
+            AgentWorkerReport(worker.name, assignment, invokeModel(prompt, system))
+        } catch (error: Exception) {
+            AgentWorkerReport(
+                worker.name,
+                assignment,
+                "इस worker का प्रयास पूरा नहीं हुआ: ${error.message ?: "अज्ञात त्रुटि"}"
+            )
+        }
     }
 }

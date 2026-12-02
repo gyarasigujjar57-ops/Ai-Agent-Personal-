@@ -50,6 +50,15 @@ class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarv
         return writableDatabase.insert("agent_tasks", null, values)
     }
 
+    fun cancelAgentTask(id: Long) {
+        val values = ContentValues().apply {
+            put("status", "cancelled")
+            put("result", "यूज़र ने यह काम बीच में रोक दिया।")
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.update("agent_tasks", values, "id = ? AND status = ?", arrayOf(id.toString(), "running"))
+    }
+
     fun finishAgentTask(id: Long, result: String, failed: Boolean = false) {
         val values = ContentValues().apply {
             put("status", if (failed) "failed" else "completed")

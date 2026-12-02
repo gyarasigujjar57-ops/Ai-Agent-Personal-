@@ -136,7 +136,18 @@ class ChatMemoryStore(context: Context) : SQLiteOpenHelper(context, "bharat_jarv
         return result.reversed()
     }
 
+    /** Mark tasks left running by a process kill/reboot as interrupted on next launch. */
+    fun markInterruptedAgentTasks() {
+        val values = ContentValues().apply {
+            put("status", "failed")
+            put("result", "ऐप बंद होने या प्रक्रिया रुकने के कारण यह काम बीच में रुक गया।")
+            put("updated_at", System.currentTimeMillis())
+        }
+        writableDatabase.update("agent_tasks", values, "status = ?", arrayOf("running"))
+    }
+
     fun clearAll() {
         writableDatabase.delete("messages", null, null)
+        writableDatabase.delete("agent_tasks", null, null)
     }
 }

@@ -451,12 +451,12 @@ class MainActivity : ComponentActivity() {
                                 exportChat.launch("bharat-jarvis-chat.txt")
                             },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("चैट इतिहास export करें") }
+                        ) { Text("बातचीत रिकॉर्ड export करें") }
 
                         OutlinedButton(
                             onClick = { showClearHistoryDialog = true },
                             modifier = Modifier.fillMaxWidth()
-                        ) { Text("स्थानीय चैट इतिहास मिटाएँ") }
+                        ) { Text("बातचीत रिकॉर्ड मिटाएँ") }
                         OutlinedButton(
                             onClick = {
                                 taskHistory.clear()
@@ -517,14 +517,14 @@ class MainActivity : ComponentActivity() {
                         if (showClearHistoryDialog) {
                             AlertDialog(
                                 onDismissRequest = { showClearHistoryDialog = false },
-                                title = { Text("चैट इतिहास मिटाएँ?") },
-                                text = { Text("इस फोन में सेव सभी बातचीत स्थायी रूप से मिट जाएगी। यह कार्रवाई वापस नहीं होगी।") },
+                                title = { Text("बातचीत रिकॉर्ड मिटाएँ?") },
+                                text = { Text("इस फोन में सेव बातचीत और उसका संदर्भ स्थायी रूप से मिट जाएगा। यह कार्रवाई वापस नहीं होगी।") },
                                 confirmButton = {
                                     TextButton(onClick = {
                                         memory.clearAll()
                                         messages.clear()
                                         showClearHistoryDialog = false
-                                    }) { Text("सभी चैट मिटाएँ") }
+                                    }) { Text("रिकॉर्ड मिटाएँ") }
                                 },
                                 dismissButton = {
                                     TextButton(onClick = { showClearHistoryDialog = false }) { Text("रद्द करें") }
@@ -643,7 +643,7 @@ class MainActivity : ComponentActivity() {
                         }
 
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("जवाब आवाज़ में", modifier = Modifier.weight(1f))
+                            Text("JARVIS का जवाब आवाज़ में", modifier = Modifier.weight(1f))
                             Switch(checked = speakReplies, onCheckedChange = {
                                 speakReplies = it
                                 preferences.edit().putBoolean("speak_replies", it).apply()
@@ -668,7 +668,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("बोलकर लिखें", modifier = Modifier.weight(1f))
+                            Text("आवाज़ से आदेश दें", modifier = Modifier.weight(1f))
                             OutlinedButton(onClick = {
                                 val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                                     putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
